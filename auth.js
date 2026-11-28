@@ -9,7 +9,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot,
-  query, where, orderBy, limit, serverTimestamp
+  query, where, orderBy, limit, serverTimestamp, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -344,11 +344,15 @@ async function run(fn, isWrite = false) {
 export function cacheGet(name) {
   try { return JSON.parse(localStorage.getItem("gyaan_cache_" + name) || "null"); } catch (e) { return null; }
 }
+// Read saver: tests / materials are downloaded again only after 10 minutes (or after a change made on this device).
 export async function fsListFresh(name) {
+  const at = +cacheGet("at_" + name) || 0, old = cacheGet(name);
+  if (old && old.length && Date.now() - at < 10 * 60000) return old;
   const rows = await fsList(name);
-  try { localStorage.setItem("gyaan_cache_" + name, JSON.stringify(rows)); } catch (e) {}
+  try { localStorage.setItem("gyaan_cache_" + name, JSON.stringify(rows)); localStorage.setItem("gyaan_cache_at_" + name, String(Date.now())); } catch (e) {}
   return rows;
 }
+const dropCache = k => { try { localStorage.removeItem("gyaan_cache_at_" + k); } catch (e) {} };
 
 export async function checkAdmin(user) {
   if (DEMO || !user) return false;
@@ -376,6 +380,7 @@ export async function fsRecent(name, n = 200) {
 
 export async function fsSave(name, id, data) {
   if (DEMO) throw new Error("Not available in demo mode.");
+  dropCache(name);
   if (id) { await run(d => setDoc(doc(d, name, id), { ...data, updatedAt: serverTimestamp() }, { merge: true }), true); return id; }
   const ref = await run(d => addDoc(collection(d, name), { ...data, createdAt: serverTimestamp() }), true);
   return ref.id;
@@ -383,6 +388,7 @@ export async function fsSave(name, id, data) {
 
 export async function fsDelete(name, id) {
   if (DEMO) throw new Error("Not available in demo mode.");
+  dropCache(name);
   await run(d => deleteDoc(doc(d, name, id)), true);
 }
 
@@ -419,13 +425,19 @@ export async function fsGetPath(path) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
 export async function fsSetPath(path, data, merge = true) {
+  if (String(path[0]) === "profileStats") try { sessionStorage.removeItem("gyaan_board"); } catch (e) {}
   if (DEMO) return;
   const payload = { ...data, updatedAt: serverTimestamp() };
   await run(d => merge ? setDoc(doc(d, ...path), payload, { merge: true }) : setDoc(doc(d, ...path), payload), true);
 }
 export async function fsUpdatePath(path, data) {     // fails if the document does not exist (used for heartbeats)
+  if (String(path[0]) === "profileStats") try { sessionStorage.removeItem("gyaan_board"); } catch (e) {}
   if (DEMO) return;
   await run(d => updateDoc(doc(d, ...path), data), true);
+}
+export async function fsCount(path) {     // number of documents without downloading them (1 read per 1000)
+  if (DEMO) return 0;
+  return (await run(d => getCountFromServer(collection(d, ...path)))).data().count;
 }
 export async function fsListPath(path) {
   if (DEMO) return [];
@@ -433,6 +445,7 @@ export async function fsListPath(path) {
   return snap.docs.map(x => ({ id: x.id, ...x.data() }));
 }
 export async function fsDeletePath(path) {
+  if (String(path[0]) === "profileStats") try { sessionStorage.removeItem("gyaan_board"); } catch (e) {}
   if (DEMO) return;
   await run(d => deleteDoc(doc(d, ...path)), true);
 }
@@ -641,9 +654,15 @@ export async function listProgress() { const u = currentUser(); return u ? fsLis
 
 // ---- site settings (name / logo / contact e-mail), readable by everyone, written by admins ----
 export async function loadSite() {
-  try { const d = await fsGetPath(["settings", "site"]); return d || null; } catch (e) { return null; }
+  const hit = cacheGet("site");   // read saver: site name / logo reused for 30 minutes
+  if (hit && Date.now() - hit.at < 30 * 60000) return hit.d;
+  try {
+    const d = (await fsGetPath(["settings", "site"])) || null;
+    try { localStorage.setItem("gyaan_cache_site", JSON.stringify({ at: Date.now(), d })); } catch (e) {}
+    return d;
+  } catch (e) { return null; }
 }
-export async function saveSite(data) { await fsSetPath(["settings", "site"], data); }
+export async function saveSite(data) { await fsSetPath(["settings", "site"], data); try { localStorage.removeItem("gyaan_cache_site"); } catch (e) {} }
 
 // ---- community helpers (profiles, follows, chats) ----
 // Query with several conditions: conds = [[field, op, value], ...]

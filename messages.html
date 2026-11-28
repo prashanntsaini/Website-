@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=30"></script>
+  <script src="clean-url.js?v=33"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Messages | Gyaan Hub</title>
@@ -32,15 +32,15 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=30">
-<link rel="modulepreload" href="community.js?v=30">
-<link rel="modulepreload" href="media.js?v=30">
-<link rel="modulepreload" href="files.js?v=30">
-<link rel="modulepreload" href="player-utils.js?v=30">
-<link rel="stylesheet" href="style.css?v=30">
-<script src="site-config.js?v=30"></script>
-<script src="theme.js?v=30"></script>
-<script src="icons.js?v=30"></script>
+<link rel="modulepreload" href="auth.js?v=33">
+<link rel="modulepreload" href="community.js?v=33">
+<link rel="modulepreload" href="media.js?v=33">
+<link rel="modulepreload" href="files.js?v=33">
+<link rel="modulepreload" href="player-utils.js?v=33">
+<link rel="stylesheet" href="style.css?v=33">
+<script src="site-config.js?v=33"></script>
+<script src="theme.js?v=33"></script>
+<script src="icons.js?v=33"></script>
 </head>
 <body class="msg-page">
 <header class="nav">
@@ -68,11 +68,11 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=30";
-  import * as C from "./community.js?v=30";
-  import { initLightbox } from "./media.js?v=30";
-  import * as CALL from "./calls.js?v=30";
-  import * as UP from "./uploads.js?v=30";
+  import { protectPage } from "./auth.js?v=33";
+  import * as C from "./community.js?v=33";
+  import { initLightbox } from "./media.js?v=33";
+  import * as CALL from "./calls.js?v=33";
+  import * as UP from "./uploads.js?v=33";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
@@ -107,8 +107,19 @@
   const sepFmt = ms => { const d = new Date(ms), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? "Today " + t : d.toLocaleDateString([], { day: "numeric", month: "short" }) + ", " + t; };
   const firstName = n => String(n || "").trim().split(/\s+/)[0] || "Someone";
   const chatHidden = c => { const h = hidden[c.id]; return !!(h && h.clearedAt && h.clearedAt >= (c.lastTs || 0)); };
+  // Read saver: one live listener (only changed chats are read) instead of downloading every chat every 20 seconds.
+  let liveChats = null;
+  function watchChats() {
+    return new Promise(done => {
+      C.A.fsWatchWhere("chats", [["participants", "array-contains", me.uid]], rows => {
+        const first = !liveChats;
+        liveChats = rows.filter(c => c.lastTs > 0).sort((a, b) => b.lastTs - a.lastTs);
+        if (first) done(); else loadList();
+      }, () => { liveChats = null; setInterval(() => { if (!document.hidden) loadList(); }, 60000); done(); });
+    });
+  }
   async function loadList() {
-    try { chats = (await C.listChats(me.uid)).filter(c => !chatHidden(c)); } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; return; }
+    try { chats = (liveChats || await C.listChats(me.uid)).filter(c => !chatHidden(c)); } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; return; }
     const ps = await Promise.all(chats.map(c => C.isGroup(c) ? { name: c.name || "Group", group: true } : C.getProfile(C.otherOf(c, me.uid)).catch(() => null)));
     const lp = await Promise.all(chats.map(c => C.isGroup(c) && c.lastFrom && c.lastFrom !== me.uid && !c.lastSys ? C.getProfile(c.lastFrom).catch(() => null) : null));
     $("list").innerHTML = chats.length ? chats.map((c, i) => {
@@ -978,7 +989,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=30").then(m => {
+    import("./accounts-ui.js?v=33").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -986,13 +997,13 @@
     try {
       myProf = (await C.ensureMyProfile(user)).profile;
       hidden = await C.hiddenAll(user.uid);
+      await watchChats();
       await loadList();
       const to = new URLSearchParams(location.search).get("to");
       if (to && to !== user.uid) await open(to).catch(err => C.toast(C.errText(err) || "Could not open this chat.", 5000));
-      setInterval(() => { if (!document.hidden) loadList(); }, 20000);
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=30"></script>
+<script type="module" src="layout.js?v=33"></script>
 </body>
 </html>

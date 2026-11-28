@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=30"></script>
+  <script src="clean-url.js?v=33"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Reels | Gyaan Hub</title>
@@ -32,13 +32,13 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=30">
-<link rel="modulepreload" href="community.js?v=30">
-<link rel="modulepreload" href="files.js?v=30">
-<link rel="stylesheet" href="style.css?v=30">
-<script src="site-config.js?v=30"></script>
-<script src="theme.js?v=30"></script>
-<script src="icons.js?v=30"></script>
+<link rel="modulepreload" href="auth.js?v=33">
+<link rel="modulepreload" href="community.js?v=33">
+<link rel="modulepreload" href="files.js?v=33">
+<link rel="stylesheet" href="style.css?v=33">
+<script src="site-config.js?v=33"></script>
+<script src="theme.js?v=33"></script>
+<script src="icons.js?v=33"></script>
 <style>
   html,body{height:100%;overflow:hidden;background:#000}
   body{background-image:none}
@@ -128,9 +128,9 @@
 </div>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=30";
-  import * as C from "./community.js?v=30";
-  import { onReel } from "./galti.js?v=30";
+  import { protectPage } from "./auth.js?v=33";
+  import * as C from "./community.js?v=33";
+  import { onReel } from "./galti.js?v=33";
   const $ = id => document.getElementById(id);
   const { esc } = C;
   const ic = (n, c) => window.ic ? window.ic(n, c) : "";
@@ -208,7 +208,7 @@
     document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.s === seg));
     feed.innerHTML = `<div class="rv-msg"><div class="skel" style="width:60px;height:60px;border-radius:50%"></div><p>Loading reels…</p></div>`;
     active = -1;
-    Object.keys(subs).forEach(id => { subs[id].forEach(u => { try { u(); } catch (e) {} }); delete subs[id]; });
+    Object.keys(loaded).forEach(id => delete loaded[id]);
     let rows = [];
     try { rows = await fetchReels(seg); } catch (e) { feed.innerHTML = `<div class="rv-msg"><h2>Could not load reels</h2><p>${esc(C.errText(e))}</p></div>`; return; }
     const want = params.get("reel");
@@ -281,24 +281,20 @@
   const watcher = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && en.intersectionRatio >= .7) setActive(+en.target.dataset.i); }), { root: feed, threshold: [.7] });
   document.addEventListener("visibilitychange", () => { const v = feed.querySelector(`.rv-item[data-i="${active}"] video`); if (!v) return; if (document.hidden) v.pause(); else play(v); });
 
-  /* ---------- per-reel numbers: live listeners (likes / comments / reposts update by themselves) ---------- */
+  /* ---------- per-reel numbers: counts only; full comments are loaded when the comment box is opened ---------- */
   const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n);
-  const subs = {};           // postId -> [unsubscribe, ...]
-  let warned = false;
+  const loaded = {};         // postId -> promise
   function watchMeta(id) {
-    if (subs[id]) return;
-    const p = items.find(x => x.id === id); if (!p) return;
+    if (loaded[id]) return loaded[id];
+    const p = items.find(x => x.id === id); if (!p) return Promise.resolve();
     const m = meta[id] || (meta[id] = { likes: [], cm: [], rp: [] });
-    const fail = e => { if (!warned) { warned = true; C.toast(C.errText(e), 4500); } };
-    subs[id] = [
-      C.A.fsWatchCol(["posts", id, "likes"], rows => { m.likes = rows.map(x => x.id); paintMeta(id); }, fail),
-      C.A.fsWatchCol(["posts", id, "comments"], rows => { m.cm = rows.sort((a, b) => (a.ts || 0) - (b.ts || 0)); paintMeta(id); if (sheetId === id) drawComments(); }, fail),
-      C.A.fsWatchCol(["posts", p.repostOf || id, "reposts"], rows => { m.rp = rows.map(x => x.id); paintMeta(id); }, fail)
-    ];
+    return loaded[id] = Promise.all([C.likesOf(id), C.commentCount(id), C.repostsOf(p.repostOf || id)]).then(([likes, cm, rp]) => {
+      m.likes = likes; m.rp = rp; if (!m.full) m.cm = cm; paintMeta(id);
+      setTimeout(() => { delete loaded[id]; }, 3 * 60000);
+    });
   }
   function watchAround(i) {
     for (let k = i - 1; k <= i + AHEAD; k++) if (items[k]) watchMeta(items[k].id);
-    Object.keys(subs).forEach(id => { const k = items.findIndex(x => x.id === id); if (k < 0 || Math.abs(k - i) > AHEAD + 2) { subs[id].forEach(u => { try { u(); } catch (e) {} }); delete subs[id]; } });
   }
   function paintMeta(id) {
     const el = feed.querySelector(`.rv-item[data-id="${CSS.escape(id)}"]`), m = meta[id]; if (!el || !m) return;
@@ -313,14 +309,14 @@
   /* ---------- actions ---------- */
   const curItem = el => el.closest(".rv-item");
   async function toggleLike(id) {
-    watchMeta(id);
+    await watchMeta(id);
     const m = meta[id], had = m.likes.includes(me.uid);
     m.likes = had ? m.likes.filter(u => u !== me.uid) : [...m.likes, me.uid]; paintMeta(id);          // instant feedback
     try { await (had ? C.unlikePost(id, me.uid) : C.likePost(id, me.uid)); }
     catch (e) { m.likes = had ? [...m.likes, me.uid] : m.likes.filter(u => u !== me.uid); paintMeta(id); C.toast(C.errText(e), 3500); }
   }
   async function toggleRepost(id) {
-    watchMeta(id);
+    await watchMeta(id);
     const p = items.find(x => x.id === id), m = meta[id];
     if (p.uid === me.uid && !p.repostOf) return C.toast("You cannot repost your own reel.", 2500);
     try {
@@ -355,7 +351,7 @@
     const el = curItem(b), id = el.dataset.id, act = b.dataset.act;
     if (act === "tap") {
       const now = Date.now();
-      if (now - lastTap < 300) { clearTimeout(tapT); lastTap = 0; burst(el, e.clientX, e.clientY); watchMeta(id); if (!(meta[id] && meta[id].likes.includes(me.uid))) toggleLike(id); return; }
+      if (now - lastTap < 300) { clearTimeout(tapT); lastTap = 0; burst(el, e.clientX, e.clientY); watchMeta(id).then(() => { if (!(meta[id] && meta[id].likes.includes(me.uid))) toggleLike(id); }); return; }
       lastTap = now;
       tapT = setTimeout(() => { const v = el.querySelector("video"); if (v.paused) { play(v); flash(el, iPlay); } else { v.pause(); flash(el, iPause); } }, 300);
     }
@@ -373,9 +369,11 @@
   });
 
   /* ---------- comments sheet ---------- */
-  let sheetId = null;
+  let sheetId = null, unsubCm = null;
+  const stopComments = () => { if (unsubCm) { unsubCm(); unsubCm = null; } };
   async function drawComments() {
     const list = $("rl-list"), m = meta[sheetId]; if (!m) return;
+    if (!m.full) { $("sh-t").textContent = "Comments"; list.innerHTML = `<div class="empty" style="padding:14px">Loading…</div>`; return; }
     $("sh-t").textContent = "Comments" + (m.cm.length ? " (" + m.cm.length + ")" : "");
     if (!m.cm.length) { list.innerHTML = `<div class="empty" style="padding:14px">No comments yet. Be the first.</div>`; return; }
     const ps = await C.profilesOf([...new Set(m.cm.map(c => c.uid))]); const pm = Object.fromEntries(ps.map(x => [x.id, x]));
@@ -384,15 +382,19 @@
     list.scrollTop = list.scrollHeight;
   }
   function openSheet(id) {
-    sheetId = id; watchMeta(id);
+    sheetId = id; watchMeta(id); stopComments();
+    const m = meta[id]; m.full = false;
+    unsubCm = C.A.fsWatchCol(["posts", id, "comments"], rows => {
+      m.full = true; m.cm = rows.sort((a, b) => (a.ts || 0) - (b.ts || 0)); paintMeta(id); if (sheetId === id) drawComments();
+    }, e => C.toast(C.errText(e), 3500));
     $("sbg").classList.add("open"); $("sheet").classList.add("open"); drawComments();
   }
-  const closeSheet = () => { $("sbg").classList.remove("open"); $("sheet").classList.remove("open"); sheetId = null; };
+  const closeSheet = () => { stopComments(); $("sbg").classList.remove("open"); $("sheet").classList.remove("open"); sheetId = null; };
   $("sbg").onclick = closeSheet; $("sh-x").onclick = closeSheet;
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!$("sheet").classList.contains("open") && document.activeElement.tagName !== "INPUT") { e.preventDefault(); feed.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * feed.clientHeight, behavior: "smooth" }); } } if (e.key === " " && document.activeElement.tagName !== "INPUT") { e.preventDefault(); const v = feed.querySelector(`.rv-item[data-i="${active}"] video`); if (v) v.paused ? play(v) : v.pause(); } if (e.key.toLowerCase() === "m" && document.activeElement.tagName !== "INPUT") $("mute").click(); });
   async function sendComment() {
     const i = $("rl-ci"); if (!sheetId || !i.value.trim()) return;
-    try { const c = await C.addComment(sheetId, me.uid, i.value); i.value = ""; meta[sheetId].cm.push(c); paintMeta(sheetId); drawComments(); }
+    try { const c = await C.addComment(sheetId, me.uid, i.value); i.value = ""; meta[sheetId].cm = [...meta[sheetId].cm.filter(x => x.id !== c.id), c]; paintMeta(sheetId); drawComments(); }
     catch (e) { C.toast(e.message || C.errText(e), 3000); }
   }
   $("csend").onclick = sendComment;
@@ -405,7 +407,7 @@
 
   protectPage(async u => {
     me = u;
-    import("./calls.js?v=30").then(m => m.initCalls(u)).catch(() => {});
+    import("./calls.js?v=33").then(m => m.initCalls(u)).catch(() => {});
     await loadFollowing();
     build("explore");
   });
