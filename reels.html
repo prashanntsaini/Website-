@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=35"></script>
+  <script src="clean-url.js?v=31"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Reels | Gyaan Hub</title>
@@ -32,13 +32,13 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=35">
-<link rel="modulepreload" href="community.js?v=35">
-<link rel="modulepreload" href="files.js?v=35">
-<link rel="stylesheet" href="style.css?v=35">
-<script src="site-config.js?v=35"></script>
-<script src="theme.js?v=35"></script>
-<script src="icons.js?v=35"></script>
+<link rel="modulepreload" href="auth.js?v=31">
+<link rel="modulepreload" href="community.js?v=31">
+<link rel="modulepreload" href="files.js?v=31">
+<link rel="stylesheet" href="style.css?v=31">
+<script src="site-config.js?v=31"></script>
+<script src="theme.js?v=31"></script>
+<script src="icons.js?v=31"></script>
 <style>
   html,body{height:100%;overflow:hidden;background:#000}
   body{background-image:none}
@@ -128,9 +128,9 @@
 </div>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=35";
-  import * as C from "./community.js?v=35";
-  import { onReel } from "./galti.js?v=35";
+  import { protectPage } from "./auth.js?v=31";
+  import * as C from "./community.js?v=31";
+  import { onReel } from "./mistakes.js?v=31";
   const $ = id => document.getElementById(id);
   const { esc } = C;
   const ic = (n, c) => window.ic ? window.ic(n, c) : "";
@@ -169,17 +169,12 @@
     return [...ids];
   }
   async function fetchReels(seg) {
-    // the list is reused for 5 minutes, so reopening Reels is instant and costs no list reads
-    const key = "gyaan_reels_" + me.uid + "_" + seg;
-    try { const h = JSON.parse(sessionStorage.getItem(key)); if (h && h.rows.length && Date.now() - h.at < 300000) return h.rows; } catch (e) {}
     const uids = await candidateUids(seg);
     const lists = await Promise.all(uids.map(u => C.listPosts(u, "reel").then(r => r.slice(0, 8)).catch(() => [])));
     let rows = lists.flat().filter(p => p.media && p.media.kind === "video");
     // newest first, but mix authors so one person does not fill the whole feed
     rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    const out = rows.slice(0, 60);
-    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), rows: out })); } catch (e) {}
-    return out;
+    return rows.slice(0, 60);
   }
 
   /* ---------- rendering ---------- */
@@ -213,7 +208,7 @@
     document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.s === seg));
     feed.innerHTML = `<div class="rv-msg"><div class="skel" style="width:60px;height:60px;border-radius:50%"></div><p>Loading reels…</p></div>`;
     active = -1;
-    Object.keys(loaded).forEach(id => delete loaded[id]);
+    Object.keys(subs).forEach(id => { subs[id].forEach(u => { try { u(); } catch (e) {} }); delete subs[id]; });
     let rows = [];
     try { rows = await fetchReels(seg); } catch (e) { feed.innerHTML = `<div class="rv-msg"><h2>Could not load reels</h2><p>${esc(C.errText(e))}</p></div>`; return; }
     const want = params.get("reel");
@@ -238,7 +233,7 @@
   }
 
   /* ---------- playback: only the visible reel plays, neighbours are pre-loaded ---------- */
-  const AHEAD = 1, BEHIND = 1;
+  const AHEAD = 3, BEHIND = 1;
   function ensureSrc(i) {
     const el = feed.querySelector(`.rv-item[data-i="${i}"]`); if (!el) return;
     const v = el.querySelector("video"); if (!v) return;
@@ -262,12 +257,8 @@
   // load the current reel first, then the next 3 (and 1 behind) so swiping is instant
   function preloadAround(i) {
     ensureSrc(i);
-    // current reel gets the internet first; neighbours start when it can play (or after 2.5s)
-    let done = false;
-    const rest = () => { if (done || i !== active) return; done = true; for (let k = 1; k <= AHEAD; k++) ensureSrc(i + k); for (let k = 1; k <= BEHIND; k++) ensureSrc(i - k); };
-    const v = feed.querySelector(`.rv-item[data-i="${i}"] video`);
-    if (v && v.readyState >= 3) setTimeout(rest, 0);
-    else { if (v) v.addEventListener("canplay", rest, { once: true }); setTimeout(rest, 2500); }
+    for (let k = 1; k <= AHEAD; k++) ensureSrc(i + k);
+    for (let k = 1; k <= BEHIND; k++) ensureSrc(i - k);
     // free memory of reels we have left far behind
     feed.querySelectorAll(".rv-item video[data-src]").forEach(v => {
       const k = +v.closest(".rv-item").dataset.i;
@@ -290,20 +281,24 @@
   const watcher = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && en.intersectionRatio >= .7) setActive(+en.target.dataset.i); }), { root: feed, threshold: [.7] });
   document.addEventListener("visibilitychange", () => { const v = feed.querySelector(`.rv-item[data-i="${active}"] video`); if (!v) return; if (document.hidden) v.pause(); else play(v); });
 
-  /* ---------- per-reel numbers: counts only; full comments are loaded when the comment box is opened ---------- */
+  /* ---------- per-reel numbers: live listeners (likes / comments / reposts update by themselves) ---------- */
   const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n);
-  const loaded = {};         // postId -> promise
+  const subs = {};           // postId -> [unsubscribe, ...]
+  let warned = false;
   function watchMeta(id) {
-    if (loaded[id]) return loaded[id];
-    const p = items.find(x => x.id === id); if (!p) return Promise.resolve();
+    if (subs[id]) return;
+    const p = items.find(x => x.id === id); if (!p) return;
     const m = meta[id] || (meta[id] = { likes: [], cm: [], rp: [] });
-    return loaded[id] = Promise.all([C.likesOf(id), C.commentCount(id), C.repostsOf(p.repostOf || id)]).then(([likes, cm, rp]) => {
-      m.likes = likes; m.rp = rp; if (!m.full) m.cm = cm; paintMeta(id);
-      setTimeout(() => { delete loaded[id]; }, 3 * 60000);
-    });
+    const fail = e => { if (!warned) { warned = true; C.toast(C.errText(e), 4500); } };
+    subs[id] = [
+      C.A.fsWatchCol(["posts", id, "likes"], rows => { m.likes = rows.map(x => x.id); paintMeta(id); }, fail),
+      C.A.fsWatchCol(["posts", id, "comments"], rows => { m.cm = rows.sort((a, b) => (a.ts || 0) - (b.ts || 0)); paintMeta(id); if (sheetId === id) drawComments(); }, fail),
+      C.A.fsWatchCol(["posts", p.repostOf || id, "reposts"], rows => { m.rp = rows.map(x => x.id); paintMeta(id); }, fail)
+    ];
   }
   function watchAround(i) {
     for (let k = i - 1; k <= i + AHEAD; k++) if (items[k]) watchMeta(items[k].id);
+    Object.keys(subs).forEach(id => { const k = items.findIndex(x => x.id === id); if (k < 0 || Math.abs(k - i) > AHEAD + 2) { subs[id].forEach(u => { try { u(); } catch (e) {} }); delete subs[id]; } });
   }
   function paintMeta(id) {
     const el = feed.querySelector(`.rv-item[data-id="${CSS.escape(id)}"]`), m = meta[id]; if (!el || !m) return;
@@ -318,14 +313,14 @@
   /* ---------- actions ---------- */
   const curItem = el => el.closest(".rv-item");
   async function toggleLike(id) {
-    await watchMeta(id);
+    watchMeta(id);
     const m = meta[id], had = m.likes.includes(me.uid);
     m.likes = had ? m.likes.filter(u => u !== me.uid) : [...m.likes, me.uid]; paintMeta(id);          // instant feedback
     try { await (had ? C.unlikePost(id, me.uid) : C.likePost(id, me.uid)); }
     catch (e) { m.likes = had ? [...m.likes, me.uid] : m.likes.filter(u => u !== me.uid); paintMeta(id); C.toast(C.errText(e), 3500); }
   }
   async function toggleRepost(id) {
-    await watchMeta(id);
+    watchMeta(id);
     const p = items.find(x => x.id === id), m = meta[id];
     if (p.uid === me.uid && !p.repostOf) return C.toast("You cannot repost your own reel.", 2500);
     try {
@@ -360,7 +355,7 @@
     const el = curItem(b), id = el.dataset.id, act = b.dataset.act;
     if (act === "tap") {
       const now = Date.now();
-      if (now - lastTap < 300) { clearTimeout(tapT); lastTap = 0; burst(el, e.clientX, e.clientY); watchMeta(id).then(() => { if (!(meta[id] && meta[id].likes.includes(me.uid))) toggleLike(id); }); return; }
+      if (now - lastTap < 300) { clearTimeout(tapT); lastTap = 0; burst(el, e.clientX, e.clientY); watchMeta(id); if (!(meta[id] && meta[id].likes.includes(me.uid))) toggleLike(id); return; }
       lastTap = now;
       tapT = setTimeout(() => { const v = el.querySelector("video"); if (v.paused) { play(v); flash(el, iPlay); } else { v.pause(); flash(el, iPause); } }, 300);
     }
@@ -378,11 +373,9 @@
   });
 
   /* ---------- comments sheet ---------- */
-  let sheetId = null, unsubCm = null;
-  const stopComments = () => { if (unsubCm) { unsubCm(); unsubCm = null; } };
+  let sheetId = null;
   async function drawComments() {
     const list = $("rl-list"), m = meta[sheetId]; if (!m) return;
-    if (!m.full) { $("sh-t").textContent = "Comments"; list.innerHTML = `<div class="empty" style="padding:14px">Loading…</div>`; return; }
     $("sh-t").textContent = "Comments" + (m.cm.length ? " (" + m.cm.length + ")" : "");
     if (!m.cm.length) { list.innerHTML = `<div class="empty" style="padding:14px">No comments yet. Be the first.</div>`; return; }
     const ps = await C.profilesOf([...new Set(m.cm.map(c => c.uid))]); const pm = Object.fromEntries(ps.map(x => [x.id, x]));
@@ -391,19 +384,15 @@
     list.scrollTop = list.scrollHeight;
   }
   function openSheet(id) {
-    sheetId = id; watchMeta(id); stopComments();
-    const m = meta[id]; m.full = false;
-    unsubCm = C.A.fsWatchCol(["posts", id, "comments"], rows => {
-      m.full = true; m.cm = rows.sort((a, b) => (a.ts || 0) - (b.ts || 0)); paintMeta(id); if (sheetId === id) drawComments();
-    }, e => C.toast(C.errText(e), 3500));
+    sheetId = id; watchMeta(id);
     $("sbg").classList.add("open"); $("sheet").classList.add("open"); drawComments();
   }
-  const closeSheet = () => { stopComments(); $("sbg").classList.remove("open"); $("sheet").classList.remove("open"); sheetId = null; };
+  const closeSheet = () => { $("sbg").classList.remove("open"); $("sheet").classList.remove("open"); sheetId = null; };
   $("sbg").onclick = closeSheet; $("sh-x").onclick = closeSheet;
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!$("sheet").classList.contains("open") && document.activeElement.tagName !== "INPUT") { e.preventDefault(); feed.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * feed.clientHeight, behavior: "smooth" }); } } if (e.key === " " && document.activeElement.tagName !== "INPUT") { e.preventDefault(); const v = feed.querySelector(`.rv-item[data-i="${active}"] video`); if (v) v.paused ? play(v) : v.pause(); } if (e.key.toLowerCase() === "m" && document.activeElement.tagName !== "INPUT") $("mute").click(); });
   async function sendComment() {
     const i = $("rl-ci"); if (!sheetId || !i.value.trim()) return;
-    try { const c = await C.addComment(sheetId, me.uid, i.value); i.value = ""; meta[sheetId].cm = [...meta[sheetId].cm.filter(x => x.id !== c.id), c]; paintMeta(sheetId); drawComments(); }
+    try { const c = await C.addComment(sheetId, me.uid, i.value); i.value = ""; meta[sheetId].cm.push(c); paintMeta(sheetId); drawComments(); }
     catch (e) { C.toast(e.message || C.errText(e), 3000); }
   }
   $("csend").onclick = sendComment;
@@ -416,7 +405,7 @@
 
   protectPage(async u => {
     me = u;
-    import("./calls.js?v=35").then(m => m.initCalls(u)).catch(() => {});
+    import("./calls.js?v=31").then(m => m.initCalls(u)).catch(() => {});
     await loadFollowing();
     build("explore");
   });

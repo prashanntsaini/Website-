@@ -14,7 +14,7 @@ A static study-materials portal with Firebase Authentication. (The site name can
 - Admin panel (`admin.html`): manage materials, create online MCQ tests, view student results
 - Online tests (`tests.html`) with timer, instant score and answer review
 - Built-in viewer (`player.html`): YouTube, Vimeo, Google Drive, MP4/HLS/audio and PDFs play inside the website. PDFs use PDF.js (sharp canvas rendering, zoom, night mode, page jump). Speed, quality, autoplay and resume-from-last-position follow your Settings
-- Settings page: profile photo, dark/light/system theme, English/Hindi, password and email change, active devices with remote logout (this device / others / all), notifications, player settings, data saver, clear local data, export my data (JSON) and delete account
+- Settings page: profile photo, dark/light/system theme, password and email change, active devices with remote logout (this device / others / all), notifications, player settings, data saver, clear local data, export my data (JSON) and delete account
 - **Design (v15)**: clean ed-tech look (white cards, indigo + yellow, Inter font). Colours are CSS variables at the top of the "v15 design" block at the end of `style.css`; light is the default, dark is in Settings
 - **Link previews**: every page has Open Graph / Twitter tags, so WhatsApp, Instagram, Telegram etc. show `og-image.png`, the title and a description. Icons: `favicon.ico`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `site.webmanifest`. If the domain changes, update `https://prashantsaini.runs-on.dev` in the meta tags
 - **Clean URLs**: the address bar shows `/messages` instead of `/messages.html` (`clean-url.js`, first script in every page's `<head>`). Add that one line to any new page
@@ -51,7 +51,7 @@ A static study-materials portal with Firebase Authentication. (The site name can
 | `settings.html` | Account settings |
 | `player.html` / `player-utils.js` | Built-in viewer for videos, notes and PDFs |
 | `site-config.js` | Defaults: site name/logo, optional Drive API key, location lookup on/off |
-| `theme.js` / `prefs.js` / `i18n.js` / `media.js` | Theme + site name, user preferences, English/Hindi texts, image upload/zoom helpers |
+| `theme.js` / `prefs.js` / `i18n.js` / `media.js` | Theme + site name, user preferences, English texts, image upload/zoom helpers |
 | `files/` | Put your own PDFs/videos here and link them as `files/name.pdf` (sharpest PDFs) |
 | `privacy.html` / `terms.html` | Policy pages (template text, replace the contact email) |
 | `community.html` / `profile.html` / `messages.html` | Student Community: leaderboard + find students, profiles, chat |
@@ -288,7 +288,7 @@ Create the document `admins/<your UID>` (field `role` = `admin`) in the Firebase
 - **Active devices / remote logout:** each browser registers itself in `users/{uid}/devices`. "Log out" on a device deletes its record; that device signs itself out within seconds if the site is open (or the next time it is opened). "Log out from all devices" signs out every session that started before that moment. This is enforced by the site's code. Firebase cannot revoke tokens from a static site; for hard revocation use a Cloud Function with the Admin SDK (`revokeRefreshTokens`).
 - **Login place** (city/country, partly hidden IP) comes from https://ipapi.co. Turn it off with `locationLookup: false` in `site-config.js`. It is described in the Privacy Policy.
 - **Question images** are resized on the admin's device and stored compressed in Firestore (collection `images`), so Firebase Storage (paid plan) is not needed.
-- **Language:** English and Hindi cover menus, dashboard, settings and the player. Legal pages and the admin panel stay in English.
+- **Language:** the whole site is in English.
 - **EmailJS:** service/template IDs and keys in `verify.html` and `tests.html` are unchanged. Both e-mails now also receive a `site_name` parameter (use `{{site_name}}` in a template if you want it).
 
 ## Student Community notes
@@ -328,3 +328,9 @@ Create the document `admins/<your UID>` (field `role` = `admin`) in the Firebase
   - **Look:** system font everywhere, free-tests bar on the home page, rounder Follow / Message buttons, blue tick always on the same line as the name.
   - **Publish `firestore.rules` again** after uploading this version.
 
+
+## Error screen ("Something went wrong")
+- `error.html` and `404.html`: standalone vector error pages (light/dark follows the site theme, works offline, reloads itself when the connection returns). `404.html?` is served automatically by GitHub Pages / Netlify for unknown links; `error.html?code=500&from=/path` can be used for other codes.
+- `error-view.js`: `renderError(element, { code, title, text, onRetry, compact })` draws the same screen inside any page when something fails to load.
+- `error-illustration.svg`: the artwork as a single animated SVG file.
+- `mistakes.html` / `mistakes.js` (was `galti.*`): Mistake Cards. Saved cards move automatically from the old storage keys.

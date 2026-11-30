@@ -1,6 +1,6 @@
 // Gyaan Hub - account switcher sheet (several accounts on one device, like Instagram / Facebook)
-import { getAccounts, accountSlot, switchAccount, startAddAccount, logout, maxAccounts, currentUser } from "./auth.js?v=35";
-import { t } from "./i18n.js?v=35";
+import { getAccounts, accountSlot, switchAccount, startAddAccount, logout, maxAccounts, currentUser } from "./auth.js?v=31";
+import { t } from "./i18n.js?v=31";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const label = a => a.name || (a.email ? a.email.split("@")[0] : "Account");

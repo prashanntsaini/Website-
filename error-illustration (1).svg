@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 288" role="img" aria-label="A power plug that has come loose from its socket, with a spark in the gap"><style>
+:root{--ev-accent:#5a4bda;--ev-yellow:#ffc233;--ev-ink:#1b1f36;--ev-hole:#1b1f36;--ev-text:#000;--ev-card:#fff}
+@media (prefers-color-scheme:dark){:root{--ev-card:#1b1e2d;--ev-hole:#9aa0c4;--ev-text:#eceefa}}
+.ev-orbit{transform-origin:160px 120px;animation:s 40s linear infinite}.ev-plug{animation:t 2.6s ease-in-out infinite}
+.ev-spark{transform-origin:150px 122px;animation:f 1.3s steps(1,end) infinite}.ev-badge{animation:b 3.2s ease-in-out infinite}
+@keyframes s{to{transform:rotate(360deg)}}@keyframes t{0%,100%{transform:translateX(0)}45%,55%{transform:translateX(-14px)}70%{transform:translateX(4px)}}
+@keyframes f{0%{opacity:1}30%{opacity:.15}45%{opacity:1}70%{opacity:.4}100%{opacity:1}}@keyframes b{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+  <ellipse cx="160" cy="120" rx="92" ry="92" fill="var(--ev-accent)" opacity=".08"/>
+  <g class="ev-orbit"><circle cx="160" cy="120" r="108" fill="none" stroke="var(--ev-accent)" stroke-opacity=".4" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 12"/></g>
+  <ellipse cx="160" cy="216" rx="104" ry="9" fill="var(--ev-ink)" opacity=".1"/>
+
+  <!-- socket -->
+  <g>
+    <rect x="48" y="84" width="72" height="72" rx="18" fill="var(--ev-card)" stroke="var(--ev-accent)" stroke-width="5"/>
+    <rect x="60" y="96" width="48" height="48" rx="11" fill="var(--ev-accent)" opacity=".12"/>
+    <rect x="96" y="106" width="14" height="8" rx="4" fill="var(--ev-hole)"/>
+    <rect x="96" y="126" width="14" height="8" rx="4" fill="var(--ev-hole)"/>
+    <circle cx="74" cy="120" r="5" fill="var(--ev-accent)"/>
+  </g>
+
+  <!-- plug + cable (wiggles toward the socket and misses) -->
+  <g class="ev-plug">
+    <path d="M232 120 C268 120 280 154 254 176 C230 196 262 214 300 206" fill="none" stroke="var(--ev-accent)" stroke-width="9" stroke-linecap="round"/>
+    <rect x="176" y="106" width="22" height="8" rx="4" fill="var(--ev-hole)"/>
+    <rect x="176" y="126" width="22" height="8" rx="4" fill="var(--ev-hole)"/>
+    <rect x="194" y="92" width="42" height="56" rx="14" fill="var(--ev-accent)"/>
+    <rect x="202" y="102" width="8" height="36" rx="4" fill="#fff" opacity=".28"/>
+  </g>
+
+  <!-- spark in the gap -->
+  <g class="ev-spark"><path d="M154 94 L138 124 H150 L142 150 L168 114 H155 L163 94 Z" fill="var(--ev-yellow)" stroke="var(--ev-ink)" stroke-width="3" stroke-linejoin="round"/></g>
+  <g class="ev-twinkle" style="transform-origin:122px 88px"><path d="M122 80 V96 M114 88 H130" stroke="var(--ev-yellow)" stroke-width="4" stroke-linecap="round"/></g>
+  <g class="ev-twinkle b" style="transform-origin:180px 160px"><path d="M180 154 V166 M174 160 H186" stroke="var(--ev-yellow)" stroke-width="4" stroke-linecap="round"/></g>
+  <circle cx="104" cy="176" r="3.5" fill="var(--ev-accent)" opacity=".5"/>
+  <circle cx="214" cy="60" r="3" fill="var(--ev-accent)" opacity=".5"/>
+
+  <!-- warning badge -->
+  <g class="ev-badge">
+    <path d="M262 36 L284 74 H240 Z" fill="var(--ev-yellow)" stroke="var(--ev-ink)" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="260" y="47" width="4" height="13" rx="2" fill="var(--ev-ink)"/>
+    <circle cx="262" cy="66" r="2.6" fill="var(--ev-ink)"/>
+  </g>
+  <text x="160" y="266" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="24" font-weight="800" fill="var(--ev-text)">Something went wrong</text>
+</svg>

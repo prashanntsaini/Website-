@@ -8,8 +8,8 @@ import {
   updatePassword, verifyBeforeUpdateEmail, deleteUser
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot,
-  query, where, orderBy, limit, serverTimestamp, getCountFromServer
+  getFirestore, collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot,
+  query, where, orderBy, limit, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -41,14 +41,8 @@ let app, auth, dbMain, dbAlt;
 if (!DEMO) {
   app = ACTIVE === 0 ? initializeApp(firebaseConfig) : initializeApp(firebaseConfig, "acct" + ACTIVE);
   auth = getAuth(app);
-  // Keep a copy on this phone (chats open fast, fewer re-downloads). Wiped after logout.
-  try { if (localStorage.getItem("gyaan_wipe") && indexedDB.databases) {
-    (await indexedDB.databases()).forEach(d => d.name && d.name.startsWith("firestore/") && indexedDB.deleteDatabase(d.name));
-    localStorage.removeItem("gyaan_wipe");
-  } } catch (e) {}
-  const local = () => ({ localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-  dbMain = initializeFirestore(app, local());
-  dbAlt = initializeFirestore(app, local(), "default");   // fallback if the database was created with the ID "default"
+  dbMain = getFirestore(app);
+  dbAlt = getFirestore(app, "default");   // fallback if the database was created with the ID "default"
   // Analytics only works over http(s), not file://
   // Analytics starts only after the visitor has given consent
   let analyticsStarted = false;
@@ -72,7 +66,7 @@ function rememberAccount(u) {
   const dup = list.find(a => a.uid === u.uid && a.slot !== ACTIVE);
   if (dup) {   // this account is already saved in another slot: use that one instead of keeping two copies
     try { sessionStorage.removeItem(ADD_KEY); localStorage.setItem(SLOT_KEY, String(dup.slot)); } catch (e) {}
-    (markWipe(), signOut(auth)).catch(() => {}).finally(() => { location.href = "dashboard.html"; });
+    signOut(auth).catch(() => {}).finally(() => { location.href = "dashboard.html"; });
     return;
   }
   const rec = { slot: ACTIVE, uid: u.uid, email: u.email || "", name: u.displayName || "" };
@@ -311,7 +305,7 @@ export async function logout() {
   } catch (e) {}
   try { Object.keys(localStorage).filter(k => k.startsWith("gyaan_cache_")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   if (DEMO) { localStorage.removeItem(DEMO_KEY); location.href = "login.html"; return; }
-  await (markWipe(), signOut(auth));
+  await signOut(auth);
   leaveSlot("");          // only THIS account is logged out; another saved account opens if there is one
 }
 
@@ -350,15 +344,11 @@ async function run(fn, isWrite = false) {
 export function cacheGet(name) {
   try { return JSON.parse(localStorage.getItem("gyaan_cache_" + name) || "null"); } catch (e) { return null; }
 }
-// Read saver: tests / materials are downloaded again only after 10 minutes (or after a change made on this device).
 export async function fsListFresh(name) {
-  const at = +cacheGet("at_" + name) || 0, old = cacheGet(name);
-  if (old && old.length && Date.now() - at < 10 * 60000) return old;
   const rows = await fsList(name);
-  try { localStorage.setItem("gyaan_cache_" + name, JSON.stringify(rows)); localStorage.setItem("gyaan_cache_at_" + name, String(Date.now())); } catch (e) {}
+  try { localStorage.setItem("gyaan_cache_" + name, JSON.stringify(rows)); } catch (e) {}
   return rows;
 }
-const dropCache = k => { try { localStorage.removeItem("gyaan_cache_at_" + k); } catch (e) {} };
 
 export async function checkAdmin(user) {
   if (DEMO || !user) return false;
@@ -386,7 +376,6 @@ export async function fsRecent(name, n = 200) {
 
 export async function fsSave(name, id, data) {
   if (DEMO) throw new Error("Not available in demo mode.");
-  dropCache(name);
   if (id) { await run(d => setDoc(doc(d, name, id), { ...data, updatedAt: serverTimestamp() }, { merge: true }), true); return id; }
   const ref = await run(d => addDoc(collection(d, name), { ...data, createdAt: serverTimestamp() }), true);
   return ref.id;
@@ -394,7 +383,6 @@ export async function fsSave(name, id, data) {
 
 export async function fsDelete(name, id) {
   if (DEMO) throw new Error("Not available in demo mode.");
-  dropCache(name);
   await run(d => deleteDoc(doc(d, name, id)), true);
 }
 
@@ -431,19 +419,13 @@ export async function fsGetPath(path) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
 export async function fsSetPath(path, data, merge = true) {
-  if (String(path[0]) === "profileStats") try { sessionStorage.removeItem("gyaan_board"); } catch (e) {}
   if (DEMO) return;
   const payload = { ...data, updatedAt: serverTimestamp() };
   await run(d => merge ? setDoc(doc(d, ...path), payload, { merge: true }) : setDoc(doc(d, ...path), payload), true);
 }
 export async function fsUpdatePath(path, data) {     // fails if the document does not exist (used for heartbeats)
-  if (String(path[0]) === "profileStats") try { sessionStorage.removeItem("gyaan_board"); } catch (e) {}
   if (DEMO) return;
   await run(d => updateDoc(doc(d, ...path), data), true);
-}
-export async function fsCount(path) {     // number of documents without downloading them (1 read per 1000)
-  if (DEMO) return 0;
-  return (await run(d => getCountFromServer(collection(d, ...path)))).data().count;
 }
 export async function fsListPath(path) {
   if (DEMO) return [];
@@ -451,7 +433,6 @@ export async function fsListPath(path) {
   return snap.docs.map(x => ({ id: x.id, ...x.data() }));
 }
 export async function fsDeletePath(path) {
-  if (String(path[0]) === "profileStats") try { sessionStorage.removeItem("gyaan_board"); } catch (e) {}
   if (DEMO) return;
   await run(d => deleteDoc(doc(d, ...path)), true);
 }
@@ -527,7 +508,7 @@ function forceSignOut(reason) {
   const uid = auth.currentUser && auth.currentUser.uid;
   stopWatching();
   try { if (uid) localStorage.removeItem(REG_KEY(uid)); } catch (e) {}
-  (markWipe(), signOut(auth)).catch(() => {}).finally(() => leaveSlot(reason));
+  signOut(auth).catch(() => {}).finally(() => leaveSlot(reason));
 }
 async function bootSession(user) {
   if (DEMO || sessionBooted) return;
@@ -581,7 +562,7 @@ export async function logoutEverywhere(uid) {
   stopWatching();
   for (const d of await fsListPath(["users", uid, "devices"])) { try { await fsDeletePath(["users", uid, "devices", d.id]); } catch (e) {} }
   try { localStorage.removeItem(REG_KEY(uid)); } catch (e) {}
-  await (markWipe(), signOut(auth));
+  await signOut(auth);
   leaveSlot("all");
 }
 
@@ -660,15 +641,9 @@ export async function listProgress() { const u = currentUser(); return u ? fsLis
 
 // ---- site settings (name / logo / contact e-mail), readable by everyone, written by admins ----
 export async function loadSite() {
-  const hit = cacheGet("site");   // read saver: site name / logo reused for 30 minutes
-  if (hit && Date.now() - hit.at < 30 * 60000) return hit.d;
-  try {
-    const d = (await fsGetPath(["settings", "site"])) || null;
-    try { localStorage.setItem("gyaan_cache_site", JSON.stringify({ at: Date.now(), d })); } catch (e) {}
-    return d;
-  } catch (e) { return null; }
+  try { const d = await fsGetPath(["settings", "site"]); return d || null; } catch (e) { return null; }
 }
-export async function saveSite(data) { await fsSetPath(["settings", "site"], data); try { localStorage.removeItem("gyaan_cache_site"); } catch (e) {} }
+export async function saveSite(data) { await fsSetPath(["settings", "site"], data); }
 
 // ---- community helpers (profiles, follows, chats) ----
 // Query with several conditions: conds = [[field, op, value], ...]
@@ -699,6 +674,3 @@ export function fsWatchDoc(path, cb, onErr) {
   if (DEMO) return () => {};
   return onSnapshot(doc(getDb(), ...path), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => { if (onErr) onErr(e); });
 }
-
-function markWipe() { try { navigator.serviceWorker.getRegistration("/").then(r => r && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {}); } catch (e) {}   // no notifications after logout
-  try { localStorage.setItem("gyaan_wipe", "1"); } catch (e) {} }

@@ -1,7 +1,7 @@
 # Next steps
 
 ## Upload
-1. Upload every file from the zip to your hosting / GitHub (new files: `galti.html`, `galti.js`, `rapid.html`, `stats.js`).
+1. Upload every file from the zip to your hosting / GitHub (new files: `mistakes.html`, `mistakes.js`, `rapid.html`, `stats.js`).
 2. Refresh the site twice so the new version (`?v=27`) loads.
 
 ## What is new

@@ -1,9 +1,9 @@
 // Gyaan Hub - Student Community (profiles, follow, rank, messages, block / report)
 // Uses the SAME Firebase project and helpers as the rest of the site (auth.js). No new keys, no new services.
-import * as A from "./auth.js?v=35";
-import { squareAvatar } from "./media.js?v=35";
-import * as F from "./files.js?v=35";
-import * as S from "./sub.js?v=35";
+import * as A from "./auth.js?v=31";
+import { squareAvatar } from "./media.js?v=31";
+import * as F from "./files.js?v=31";
+import * as S from "./sub.js?v=31";
 
 export { A, squareAvatar, F, S };
 export const tk = S.tk;                 // blue tick placeholder: ${C.tk(uid)} next to a name
@@ -244,10 +244,7 @@ export async function recentTests(uid, n = 12) {
 /* ---------- rank / leaderboard ---------- */
 const better = (a, b) => a.points !== b.points ? a.points > b.points : (a.avgPercent || 0) > (b.avgPercent || 0);
 export async function getLeaderboard() {
-  // Read saver: the whole leaderboard is reused for 5 minutes (cleared when this device changes any stats).
-  let hit = null; try { hit = JSON.parse(sessionStorage.getItem("gyaan_board")); } catch (e) {}
-  const rows = hit && Date.now() - hit.at < 5 * 60000 ? hit.rows : await A.fsWhere("profileStats", [["visible", "==", true], ["shown", "==", true]]);
-  if (!hit || rows !== hit.rows) try { sessionStorage.setItem("gyaan_board", JSON.stringify({ at: Date.now(), rows })); } catch (e) {}
+  const rows = await A.fsWhere("profileStats", [["visible", "==", true], ["shown", "==", true]]);
   return rows.filter(r => r.tests > 0).sort((a, b) => b.points - a.points || (b.avgPercent || 0) - (a.avgPercent || 0) || String(a.name).localeCompare(String(b.name)));
 }
 export const sameCourse = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).toLowerCase();
@@ -365,7 +362,6 @@ export async function sendMessage(me, other, text, att, o = {}) {
   await A.fsSetPath(["chats", cid, "messages", id], msg, false);
   const last = text || (o.share ? shareLabel(o.share) : F.attLabel(att));
   await A.fsSetPath(["chats", cid], { lastText: String(last).slice(0, 80), lastFrom: me, lastSys: !!o.sys, lastTs: Date.now(), ["seen_" + me]: Date.now() });
-  if (!o.sys) import("./push.js?v=35").then(p => p.notify(cid, id)).catch(() => {});
   return cid;
 }
 // Edit my own message (text / caption only)
@@ -520,19 +516,6 @@ export function pickPeople(o = {}) {
 
 /* ---------- posts & reels ---------- */
 // posts/{id}: { uid, kind: "post" | "reel", caption, media: attachment | null, ts, edited? }   likes: posts/{id}/likes/{uid}
-/* ---------- 20 reels per account per day (resets at midnight). users/{uid}/limits/reels = { day, ids } ---------- */
-export const REELS_PER_DAY = 20;
-async function reelDay(uid) {
-  const day = new Date().toLocaleDateString("en-CA");
-  const d = await A.fsGetPath(["users", uid, "limits", "reels"]);
-  return { day, ids: d && d.day === day ? d.ids || [] : [] };
-}
-export async function checkReelLimit(uid, id) {
-  const r = await reelDay(uid);
-  if (!r.ids.includes(id) && r.ids.length >= REELS_PER_DAY) throw new Error("आज की " + REELS_PER_DAY + " reels की limit पूरी हो गई है। कल फिर upload करें।");
-}
-let reelLine = Promise.resolve();      // reels finishing together are counted one after another
-const dropReelList = () => { try { Object.keys(sessionStorage).filter(k => k.startsWith("gyaan_reels_")).forEach(k => sessionStorage.removeItem(k)); } catch (e) {} };
 export async function createPost(me, { kind, caption, file, media: pre, cover }, onProgress, signal, o = {}) {
   caption = String(caption || "").trim().slice(0, 500);
   if (!file && !pre && !caption) throw new Error("Add a photo, a video or some text.");
@@ -541,16 +524,7 @@ export async function createPost(me, { kind, caption, file, media: pre, cover },
   const id = o.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
   const doc = { uid: me.uid, kind, caption, media, ts: o.ts || Date.now() };
   if (cover && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover) && cover.length <= 60000) doc.cover = cover;     // small picture shown when the reel is shared in a chat
-  if (kind !== "reel") { await A.fsSetPath(["posts", id], doc, false); return id; }
-  const job = reelLine.then(async () => {
-    await checkReelLimit(me.uid, id);
-    await A.fsSetPath(["posts", id], doc, false);
-    const r = await reelDay(me.uid);
-    if (!r.ids.includes(id)) await A.fsSetPath(["users", me.uid, "limits", "reels"], { day: r.day, ids: [...r.ids, id] }, false);
-  });
-  reelLine = job.catch(() => {});
-  await job;
-  dropReelList();
+  await A.fsSetPath(["posts", id], doc, false);
   return id;
 }
 export async function listPosts(uid, kind) {
@@ -563,31 +537,13 @@ export async function feedPosts(uids, perUser = 6, max = 30) {
 }
 export const editPost = (id, caption) => A.fsSetPath(["posts", id], { caption: String(caption || "").trim().slice(0, 500), edited: true, editedAt: Date.now() });
 export async function deletePost(p) {
-  dropReelList();
   await A.fsDeletePath(["posts", p.id]);
   if (p.repostOf) { try { await A.fsDeletePath(["posts", p.repostOf, "reposts", p.uid]); } catch (e) {} return; }   // a repost shares the original file: never delete it
   if (p.media) F.deleteFile(p.media, { type: "post" });
 }
-// Read saver: only the number + "did I do it?" are read. The result is an array of the right length
-// (my id is in it if I did it, the others are "?"), kept for 3 minutes.
-const KEEP = 3 * 60000;
-const myId = () => (A.currentUser() || {}).uid || "";
-const ck = (id, sub) => "gyaan_n_" + myId() + "_" + sub + "_" + id;
-const forget = (id, sub) => { try { sessionStorage.removeItem(ck(id, sub)); } catch (e) {} };
-async function tally(id, sub, mine) {
-  let hit = null; try { hit = JSON.parse(sessionStorage.getItem(ck(id, sub))); } catch (e) {}
-  if (!hit || Date.now() - hit.at > KEEP) {
-    const [n, own] = await Promise.all([A.fsCount(["posts", id, sub]), mine ? A.fsGetPath(["posts", id, sub, myId()]) : null]);
-    hit = { at: Date.now(), n, own: !!own };
-    try { sessionStorage.setItem(ck(id, sub), JSON.stringify(hit)); } catch (e) {}
-  }
-  const a = new Array(hit.n).fill("?"); if (hit.own && a.length) a[0] = myId();
-  return a;
-}
-export async function likesOf(id) { try { return await tally(id, "likes", true); } catch (e) { return []; } }
-export async function commentCount(id) { try { return await tally(id, "comments", false); } catch (e) { return []; } }
-export const likePost = async (id, me) => { await A.fsSetPath(["posts", id, "likes", me], { uid: me }); forget(id, "likes"); };
-export const unlikePost = async (id, me) => { await A.fsDeletePath(["posts", id, "likes", me]); forget(id, "likes"); };
+export async function likesOf(id) { try { return (await A.fsListPath(["posts", id, "likes"])).map(x => x.id); } catch (e) { return []; } }
+export const likePost = (id, me) => A.fsSetPath(["posts", id, "likes", me], { uid: me });
+export const unlikePost = (id, me) => A.fsDeletePath(["posts", id, "likes", me]);
 
 
 /* ---------- reel card (what a shared reel looks like in a chat: cover picture + owner + caption, like Instagram) ----------
@@ -613,16 +569,14 @@ export async function addComment(id, me, text) {
   if (!text) throw new Error("Write a comment first.");
   const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), c = { uid: me, text, ts: Date.now() };
   await A.fsSetPath(["posts", id, "comments", cid], c, false);
-  forget(id, "comments");
   return { id: cid, ...c };
 }
-export const deleteComment = async (id, cid) => { await A.fsDeletePath(["posts", id, "comments", cid]); forget(id, "comments"); };
-export async function repostsOf(id) { try { return await tally(id, "reposts", true); } catch (e) { return []; } }
+export const deleteComment = (id, cid) => A.fsDeletePath(["posts", id, "comments", cid]);
+export async function repostsOf(id) { try { return (await A.fsListPath(["posts", id, "reposts"])).map(x => x.id); } catch (e) { return []; } }
 export const repostId = (p, me) => "rp_" + (p.repostOf || p.id) + "_" + me;
 export async function repost(me, p) {
   const oid = p.repostOf || p.id;
   await A.fsSetPath(["posts", oid, "reposts", me], { uid: me });
-  forget(oid, "reposts");
   try { await A.fsSetPath(["posts", repostId(p, me)], { uid: me, kind: p.kind, caption: p.caption || "", media: p.media || null, ...(p.cover ? { cover: p.cover } : {}), repostOf: oid, ts: Date.now() }, false); }
   catch (e) { if (!(e && e.code === "permission-denied")) throw e; }      // already reposted
 }
@@ -630,7 +584,6 @@ export async function unrepost(me, p) {
   const oid = p.repostOf || p.id;
   await A.fsDeletePath(["posts", repostId(p, me)]).catch(() => {});
   await A.fsDeletePath(["posts", oid, "reposts", me]);
-  forget(oid, "reposts");
 }
 export async function savedIds(me) { try { return new Set((await A.fsListPath(["users", me, "saved"])).map(x => x.id)); } catch (e) { return new Set(); } }
 export const savePost = (me, id) => A.fsSetPath(["users", me, "saved", id], { ts: Date.now() });

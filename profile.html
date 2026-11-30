@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=35"></script>
+  <script src="clean-url.js?v=31"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile | Gyaan Hub</title>
@@ -32,15 +32,15 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=35">
-<link rel="modulepreload" href="community.js?v=35">
-<link rel="modulepreload" href="media.js?v=35">
-<link rel="modulepreload" href="files.js?v=35">
-<link rel="modulepreload" href="player-utils.js?v=35">
-<link rel="stylesheet" href="style.css?v=35">
-<script src="site-config.js?v=35"></script>
-<script src="theme.js?v=35"></script>
-<script src="icons.js?v=35"></script>
+<link rel="modulepreload" href="auth.js?v=31">
+<link rel="modulepreload" href="community.js?v=31">
+<link rel="modulepreload" href="media.js?v=31">
+<link rel="modulepreload" href="files.js?v=31">
+<link rel="modulepreload" href="player-utils.js?v=31">
+<link rel="stylesheet" href="style.css?v=31">
+<script src="site-config.js?v=31"></script>
+<script src="theme.js?v=31"></script>
+<script src="icons.js?v=31"></script>
 </head>
 <body class="pf-page">
 <header class="nav">
@@ -58,10 +58,10 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=35";
-  import * as C from "./community.js?v=35";
-  import * as UP from "./uploads.js?v=35";
-  import { initLightbox } from "./media.js?v=35";
+  import { protectPage } from "./auth.js?v=31";
+  import * as C from "./community.js?v=31";
+  import * as UP from "./uploads.js?v=31";
+  import { initLightbox } from "./media.js?v=31";
   initLightbox();
   const $ = id => document.getElementById(id);
   const { esc } = C;
@@ -296,7 +296,6 @@
       try { q = await C.A.fsGetPath(["posts", id]); if (q) { q.likes = await C.likesOf(id); postMap[id] = q; } } catch (e) {}
       if (!q) return C.toast("This post is not available.", 3000);
     }
-    if (!q.likes) q.likes = await C.likesOf(id);
     if (!savedSet) savedSet = await C.savedIds(me.uid);
     cur = { p: q, cm: [], rp: [] };
     const m = modal(`<div class="rl-view"><button class="cm-x rl-close" aria-label="Close">✕</button>
@@ -377,7 +376,9 @@
       }
       if (!box.isConnected) return;
       if (!rows.length) { box.innerHTML = `<div class="empty">${{ posts: "No posts yet", reels: "No reels yet", reposts: "No reposts yet", tagged: "No tagged posts yet" }[which]}</div>`; return; }
-      rows.forEach(r => { postMap[r.id] = { ...r }; });     // likes are read only when a post is opened
+      const likes = await Promise.all(rows.map(r => C.likesOf(r.id)));
+      if (!box.isConnected) return;
+      rows.forEach((r, i) => { postMap[r.id] = { ...r, likes: likes[i] }; });
       box.className = "pf-grid";
       box.innerHTML = rows.map(r => `<button class="pf-tile" data-act="openreel" data-id="${esc(r.id)}" data-pm="${esc(r.id)}" aria-label="Open ${r.kind}">${r.media ? "" : `<span data-keep>${esc((r.caption || "").slice(0, 80))}</span>`}${r.kind === "reel" ? `<i>${ic("film")}</i>` : ""}</button>`).join("");
       rows.forEach(r => {
@@ -661,6 +662,6 @@
     }
   });
 </script>
-<script type="module" src="layout.js?v=35"></script>
+<script type="module" src="layout.js?v=31"></script>
 </body>
 </html>

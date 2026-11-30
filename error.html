@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Something went wrong | Gyaan Hub</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+<meta name="theme-color" content="#5a4bda">
+<style>
+  /* Self-contained on purpose: this page must still work when the rest of the site does not. */
+  :root{--bg:#f4f5fb;--card:#fff;--border:#e2e5f1;--text:#1b1f36;--muted:#5d6584;--accent:#5a4bda;--accent-d:#4a3cc4;--yellow:#ffc233}
+  :root[data-theme=dark]{--bg:#12131c;--card:#1b1e2d;--border:#2b2f45;--text:#eceefa;--muted:#a3a9c6}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',Arial,sans-serif}
+  main{width:100%;padding:24px 16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:24px;max-width:480px;margin:0 auto;padding:12px 8px 20px;box-shadow:0 6px 30px rgba(40,45,110,.08)}
+  .more{max-width:440px;margin:4px auto 0;padding:0 20px;text-align:left}
+  .more summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;list-style:none;text-align:center;padding:8px}
+  .more summary::-webkit-details-marker{display:none}
+  .more summary:hover{color:var(--accent)}
+  .more pre{margin:8px 0 10px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);color:var(--muted);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+  .more button{display:block;margin:0 auto;border:0;background:none;color:var(--accent);font:600 13px system-ui;cursor:pointer}
+  .status{max-width:480px;margin:14px auto 0;text-align:center;font-size:13px;color:var(--muted);min-height:1.2em}
+</style>
+<script>
+  (function(){try{var p=JSON.parse(localStorage.getItem("gyaan_prefs")||"null")||{},t=p.theme||"light";
+    var dark=t==="dark"||(t==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme",dark?"dark":"light");}catch(e){}})();
+</script>
+</head>
+<body>
+<main>
+  <div class="card"><div id="view"></div>
+    <details class="more"><summary>Technical details</summary><pre id="info"></pre><button id="copy" type="button">Copy details</button></details>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+</main>
+<noscript><p style="text-align:center;padding:24px">Something went wrong. Please <a href="/">go back to the home page</a>.</p></noscript>
+<script type="module">
+  import { renderError } from "./error-view.js?v=31";
+  const q = new URLSearchParams(location.search);
+  const meta = document.querySelector('meta[name="error-code"]');
+  const code = (q.get("code") || (meta && meta.content) || "").replace(/[^\w-]/g, "").slice(0, 12);
+  const offline = !navigator.onLine;
+  const MSG = {
+    "404": ["This page isn't here", "The link may be broken, or the page has moved. Head back home and pick up where you left off."],
+    "403": ["You can't open this", "Your account does not have access to this page. Try signing in again."],
+    "500": ["Our side tripped", "Something broke on our end. Please try again in a moment."],
+    "503": ["Taking a short break", "The site is busy right now. Please try again in a moment."]
+  };
+  let title, text;
+  if (offline) { title = "You're offline"; text = "Check your internet connection. We will reload this page as soon as you are back online."; }
+  else if (MSG[code]) [title, text] = MSG[code];
+  const target = q.get("from") && /^\/[^\/\\]/.test(q.get("from")) ? q.get("from") : "";
+  const retry = () => { target ? location.assign(target) : (code === "404" ? location.assign("/") : location.reload()); };
+  renderError(document.getElementById("view"), { code: offline ? "OFFLINE" : code, title, text, onRetry: retry, homeHref: "/" });
+
+  const detail = ["Code: " + (code || "unknown"), "Page: " + (target || location.pathname), "Time: " + new Date().toISOString(), "Online: " + navigator.onLine, "Browser: " + navigator.userAgent].join("\n");
+  document.getElementById("info").textContent = detail;
+  document.getElementById("copy").onclick = async e => {
+    try { await navigator.clipboard.writeText(detail); e.target.textContent = "Copied"; } catch (_) { e.target.textContent = "Copy not available"; }
+  };
+  const st = document.getElementById("status");
+  window.addEventListener("online", () => { st.textContent = "Back online. Reloading..."; setTimeout(retry, 700); });
+  window.addEventListener("offline", () => { st.textContent = "You are offline."; });
+</script>
+</body>
+</html>
