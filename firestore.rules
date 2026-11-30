@@ -258,6 +258,50 @@ service cloud.firestore {
             || get(/databases/$(database)/documents/calls/$(callId)).data.callee == request.auth.uid);
       }
     }
+    // ---- "Active now" status: one small document per person (t = last active time, hide = status switched off) ----
+    match /presence/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(["t", "hide", "updatedAt"])
+          && request.resource.data.t is number && request.resource.data.hide is bool;
+      allow delete: if isOwner(uid);
+    }
+    // ---- group voice & video calls (WebRTC signalling only; "allowed" = members of the group chat, copied when the call starts) ----
+    match /groupCalls/{gid} {
+      function chatParts() { return get(/databases/$(database)/documents/chats/$(gid)).data.participants; }
+      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.allowed);
+      allow create: if signedIn() && gid.matches("g_[0-9a-f]{20}")
+          && request.auth.uid in chatParts()
+          && request.resource.data.startedBy == request.auth.uid
+          && request.resource.data.type in ["audio", "video"]
+          && request.resource.data.allowed == chatParts();
+      allow update: if signedIn() && request.auth.uid in resource.data.allowed
+          && (request.resource.data.allowed == resource.data.allowed
+              || (request.auth.uid in chatParts() && request.resource.data.allowed == chatParts()));
+      allow delete: if signedIn() && request.auth.uid in resource.data.allowed;
+      match /members/{uid} {
+        function callAllowed() { return request.auth.uid in get(/databases/$(database)/documents/groupCalls/$(gid)).data.allowed; }
+        allow read: if signedIn() && callAllowed();
+        allow create, update: if signedIn() && request.auth.uid == uid && callAllowed();
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+      match /sig/{id} {                    // read only your own inbox (queries must say where to == your uid)
+        allow read: if signedIn() && resource.data.to == request.auth.uid;
+        allow create: if signedIn() && request.resource.data.from == request.auth.uid
+            && request.resource.data.to is string && request.resource.data.kind in ["offer", "answer", "ice"];
+        allow delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      }
+    }
+    // ---- "X started a call in <group>" ring ----
+    match /callInvites/{id} {
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+          && request.resource.data.to is string && request.resource.data.gid is string
+          && request.resource.data.type in ["audio", "video"]
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(request.resource.data.gid)).data.participants
+          && request.resource.data.to in get(/databases/$(database)/documents/chats/$(request.resource.data.gid)).data.participants;
+      allow delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
     // ---- posts & reels ----
     match /posts/{pid} {
       allow read: if signedIn() && (resource == null

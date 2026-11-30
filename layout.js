@@ -1,6 +1,6 @@
 // Gyaan Hub - shared layout: left slide-out menu + consent guard + site name + preference sync
-import { getPrefs, savePrefs, mergeRemote } from "./prefs.js?v=33";
-import { t, applyI18n } from "./i18n.js?v=33";
+import { getPrefs, savePrefs, mergeRemote } from "./prefs.js?v=35";
+import { t, applyI18n } from "./i18n.js?v=35";
 let page = location.pathname.split("/").pop() || "index.html";
 if (!/\.html?$/i.test(page)) page += ".html";          // clean URLs: /messages -> messages.html
 const linkSel = h => `a[href="${h}"], a[href="${h.replace(/\.html$/, "")}"]`;
@@ -87,9 +87,9 @@ function buildMenu() {
     box.innerHTML = `<div class="who-row">${avatarHtml(u)}<div class="who">${t("nav.signedAs")}<br><b>${esc(u.displayName || u.email || "")}</b><small>${esc(u.displayName ? (u.email || "") : "")}</small></div></div>${a.isDemo() ? "" : switchBtn(a)}<button class="btn btn-ghost btn-block" id="drawer-logout">${t("nav.logout")}</button>`;
     box.querySelector("#drawer-logout").addEventListener("click", a.logout);
     const sw = box.querySelector("#drawer-switch");
-    if (sw) sw.addEventListener("click", () => import("./accounts-ui.js?v=33").then(m => m.openAccountSheet()));
+    if (sw) sw.addEventListener("click", () => import("./accounts-ui.js?v=35").then(m => m.openAccountSheet()));
   };
-  import("./auth.js?v=33").then(a => a.onUser(u => {
+  import("./auth.js?v=35").then(a => a.onUser(u => {
     if (!u) return signedOut();
     paintUser(u, a);
     window.addEventListener("avatar-changed", () => paintUser(u, a));
@@ -103,7 +103,7 @@ function buildMenu() {
       });
       let tm; window.addEventListener("prefs-saved", e => { clearTimeout(tm); tm = setTimeout(() => a.savePrefsUp(e.detail).catch(() => {}), 800); });
     }
-    if (!a.isDemo()) import("./community.js?v=33").then(async c => {
+    if (!a.isDemo()) import("./community.js?v=35").then(async c => {
       // Read saver: badge counts are reused for 1 minute while moving between pages (always fresh on Messages / Profile).
       const BK = "gyaan_badges_" + u.uid;
       let hit = null; try { hit = JSON.parse(sessionStorage.getItem(BK)); } catch (e) {}
@@ -115,10 +115,12 @@ function buildMenu() {
       const tb = (href, n) => { const el = n && document.querySelector(".tabbar " + linkSel(href).replace(", a[", ", .tabbar a[")); if (el && !el.querySelector(".nav-badge")) el.insertAdjacentHTML("beforeend", `<i class="nav-badge">${n > 9 ? "9+" : n}</i>`); };
       tb("messages.html", unread);
     }).catch(() => {});
+    // "Active now" status
+    if (!a.isDemo()) import("./presence.js?v=35").then(m => m.init(u)).catch(() => {});
     // incoming voice / video calls ring on every page
-    if (!a.isDemo()) import("./calls.js?v=33").then(m => m.initCalls(u)).catch(() => {});
+    if (!a.isDemo()) import("./calls.js?v=35").then(m => m.initCalls(u)).catch(() => {});
     // uploads that were left behind by the previous page (photo / video / file being sent) continue here, like in Instagram
-    if (!a.isDemo()) import("./uploads.js?v=33").then(m => m.resume(u.uid)).catch(() => {});
+    if (!a.isDemo()) import("./uploads.js?v=35").then(m => m.resume(u.uid)).catch(() => {});
     a.checkAdmin(u).then(ok => {
       const s = drawer.querySelector(linkSel("settings.html"));
       if (ok && s && !drawer.querySelector(linkSel("admin.html"))) s.insertAdjacentHTML("afterend", `<a href="admin.html" class="${page === "admin.html" ? "active" : ""}"><span>${window.ic("tools")}</span><em data-i18n="nav.admin">${t("nav.admin")}</em></a><a href="moderation.html" class="${page === "moderation.html" ? "active" : ""}"><span>${window.ic("flag")}</span><em>Community reports</em></a>`);
@@ -190,7 +192,7 @@ window.addEventListener("prefs-changed", () => {
   if (d) d.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
 });
 // site name / logo / contact: cached copy is applied by theme.js at once, the fresh copy is fetched here
-import("./auth.js?v=33").then(async a => {
+import("./auth.js?v=35").then(async a => {
   const site = await a.loadSite();
   if (!site) return;
   const fresh = { name: site.name || "", logo: site.logo || "", contact: site.contact || "" };
@@ -208,7 +210,16 @@ if (toc) document.querySelectorAll(".doc-body h2").forEach((h, i) => {
 // Signed in but the Terms of Use / Privacy Policy are not confirmed yet: finish that step first.
 // (Public visitors see no popup; the Terms and Privacy pages stay readable.)
 if (!onLegalPage && !onAuthPage) {
-  import("./auth.js?v=33").then(a => a.onUser(async u => {
+  import("./auth.js?v=35").then(a => a.onUser(async u => {
     if (u && a.isVerified(u) && !(await a.consentOk(u))) location.href = "verify.html";
   })).catch(() => {});
 }
+
+/* "no internet" strip */
+const netBar = () => {
+  let b = document.getElementById("net-bar");
+  if (navigator.onLine) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "net-bar"; b.textContent = "📡 इंटरनेट नहीं है";
+    b.style.cssText = "position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;z-index:10000;background:#c0392b;color:#fff;text-align:center;padding:6px"; document.body.appendChild(b); }
+};
+addEventListener("online", netBar); addEventListener("offline", netBar); netBar();

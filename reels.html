@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=33"></script>
+  <script src="clean-url.js?v=35"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Reels | Gyaan Hub</title>
@@ -32,13 +32,13 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=33">
-<link rel="modulepreload" href="community.js?v=33">
-<link rel="modulepreload" href="files.js?v=33">
-<link rel="stylesheet" href="style.css?v=33">
-<script src="site-config.js?v=33"></script>
-<script src="theme.js?v=33"></script>
-<script src="icons.js?v=33"></script>
+<link rel="modulepreload" href="auth.js?v=35">
+<link rel="modulepreload" href="community.js?v=35">
+<link rel="modulepreload" href="files.js?v=35">
+<link rel="stylesheet" href="style.css?v=35">
+<script src="site-config.js?v=35"></script>
+<script src="theme.js?v=35"></script>
+<script src="icons.js?v=35"></script>
 <style>
   html,body{height:100%;overflow:hidden;background:#000}
   body{background-image:none}
@@ -128,9 +128,9 @@
 </div>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=33";
-  import * as C from "./community.js?v=33";
-  import { onReel } from "./galti.js?v=33";
+  import { protectPage } from "./auth.js?v=35";
+  import * as C from "./community.js?v=35";
+  import { onReel } from "./galti.js?v=35";
   const $ = id => document.getElementById(id);
   const { esc } = C;
   const ic = (n, c) => window.ic ? window.ic(n, c) : "";
@@ -169,12 +169,17 @@
     return [...ids];
   }
   async function fetchReels(seg) {
+    // the list is reused for 5 minutes, so reopening Reels is instant and costs no list reads
+    const key = "gyaan_reels_" + me.uid + "_" + seg;
+    try { const h = JSON.parse(sessionStorage.getItem(key)); if (h && h.rows.length && Date.now() - h.at < 300000) return h.rows; } catch (e) {}
     const uids = await candidateUids(seg);
     const lists = await Promise.all(uids.map(u => C.listPosts(u, "reel").then(r => r.slice(0, 8)).catch(() => [])));
     let rows = lists.flat().filter(p => p.media && p.media.kind === "video");
     // newest first, but mix authors so one person does not fill the whole feed
     rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    return rows.slice(0, 60);
+    const out = rows.slice(0, 60);
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), rows: out })); } catch (e) {}
+    return out;
   }
 
   /* ---------- rendering ---------- */
@@ -233,7 +238,7 @@
   }
 
   /* ---------- playback: only the visible reel plays, neighbours are pre-loaded ---------- */
-  const AHEAD = 3, BEHIND = 1;
+  const AHEAD = 1, BEHIND = 1;
   function ensureSrc(i) {
     const el = feed.querySelector(`.rv-item[data-i="${i}"]`); if (!el) return;
     const v = el.querySelector("video"); if (!v) return;
@@ -257,8 +262,12 @@
   // load the current reel first, then the next 3 (and 1 behind) so swiping is instant
   function preloadAround(i) {
     ensureSrc(i);
-    for (let k = 1; k <= AHEAD; k++) ensureSrc(i + k);
-    for (let k = 1; k <= BEHIND; k++) ensureSrc(i - k);
+    // current reel gets the internet first; neighbours start when it can play (or after 2.5s)
+    let done = false;
+    const rest = () => { if (done || i !== active) return; done = true; for (let k = 1; k <= AHEAD; k++) ensureSrc(i + k); for (let k = 1; k <= BEHIND; k++) ensureSrc(i - k); };
+    const v = feed.querySelector(`.rv-item[data-i="${i}"] video`);
+    if (v && v.readyState >= 3) setTimeout(rest, 0);
+    else { if (v) v.addEventListener("canplay", rest, { once: true }); setTimeout(rest, 2500); }
     // free memory of reels we have left far behind
     feed.querySelectorAll(".rv-item video[data-src]").forEach(v => {
       const k = +v.closest(".rv-item").dataset.i;
@@ -407,7 +416,7 @@
 
   protectPage(async u => {
     me = u;
-    import("./calls.js?v=33").then(m => m.initCalls(u)).catch(() => {});
+    import("./calls.js?v=35").then(m => m.initCalls(u)).catch(() => {});
     await loadFollowing();
     build("explore");
   });

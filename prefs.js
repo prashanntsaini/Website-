@@ -11,6 +11,7 @@ export const DEFAULTS = {
   resume: true,           // resume videos / PDFs from last position
   showDownload: true,     // show the Download button in the viewer
   dataSaver: false,
+  showActive: true,       // show my "Active now" status (and see other people's)
   _ts: 0
 };
 

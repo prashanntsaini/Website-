@@ -3,8 +3,8 @@
 //  - initCalls(user)                    : listen for incoming calls on every page (called from layout.js)
 // Needs: HTTPS (or localhost), the "calls" rules from firestore.rules, microphone / camera permission.
 // Both students must have the website open to receive a call (there are no push notifications on a static site).
-import * as A from "./auth.js?v=33";
-import * as C from "./community.js?v=33";
+import * as A from "./auth.js?v=35";
+import * as C from "./community.js?v=35";
 
 const ICE = (window.SITE_CONFIG && window.SITE_CONFIG.iceServers) || [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"] }
@@ -17,6 +17,7 @@ const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dur = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), x = s % 60; return m + ":" + String(x).padStart(2, "0"); };
 
 let me = null, myName = "Student", started = false;
+export const isBusy = () => !!(cur || ringing || window.__ghInGroupCall);
 let cur = null;                  // the call in progress: { cid, role, other, type, prof, startedAt, connectedAt, ... }
 let ringing = null;              // incoming call that is shown on screen (not answered yet)
 let ui = null, ringCtx = null, ringInt = null, tickInt = null, wake = null, oldTitle = "";
@@ -163,7 +164,7 @@ function onConnected(c) {
 /* ------------------------------------------------------------------ starting a call */
 export async function startCall(other, type, prof) {
   if (!me) return C.toast("Please sign in again.", 3000);
-  if (cur || ringing) return C.toast("You are already in a call.", 3000);
+  if (cur || ringing || window.__ghInGroupCall) return C.toast("You are already in a call.", 3000);
   if (A.isDemo()) return C.toast("Calls need a real account (not demo mode).", 3500);
   if (!other || other === me.uid) return;
   let local;
@@ -209,12 +210,16 @@ export function initCalls(user) {
   started = true; me = user;
   C.getProfile(user.uid).then(p => { if (p && p.name) myName = p.name; }).catch(() => {});
   buildUi();
+  // group call invites ("Aman started a video call in Class 10"): the group call code is loaded only when one arrives
+  A.fsWatchWhere("callInvites", [["to", "==", user.uid]], rows => {
+    if (rows.length) import("./groupcall.js?v=35").then(m => m.onInvites(user, rows)).catch(() => {});
+  }, () => {});
   A.fsWatchWhere("calls", [["callee", "==", user.uid]], rows => {
     const now = Date.now();
     const live = rows.filter(r => r.status === "ringing" && now - (A.toMs(r.updatedAt) || r.ts || 0) < STALE_MS);
     live.forEach(r => {
       if (seenCalls.has(r.id)) return; seenCalls.add(r.id);
-      if (cur || ringing) { A.fsSetPath(["calls", r.id], { status: "busy" }).catch(() => {}); return; }
+      if (cur || ringing || window.__ghInGroupCall) { A.fsSetPath(["calls", r.id], { status: "busy" }).catch(() => {}); return; }
       showIncoming(r);
     });
     if (ringing && !live.find(r => r.id === ringing.id)) {                 // caller hung up before we answered

@@ -8,7 +8,7 @@ import {
   updatePassword, verifyBeforeUpdateEmail, deleteUser
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot,
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot,
   query, where, orderBy, limit, serverTimestamp, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -41,8 +41,14 @@ let app, auth, dbMain, dbAlt;
 if (!DEMO) {
   app = ACTIVE === 0 ? initializeApp(firebaseConfig) : initializeApp(firebaseConfig, "acct" + ACTIVE);
   auth = getAuth(app);
-  dbMain = getFirestore(app);
-  dbAlt = getFirestore(app, "default");   // fallback if the database was created with the ID "default"
+  // Keep a copy on this phone (chats open fast, fewer re-downloads). Wiped after logout.
+  try { if (localStorage.getItem("gyaan_wipe") && indexedDB.databases) {
+    (await indexedDB.databases()).forEach(d => d.name && d.name.startsWith("firestore/") && indexedDB.deleteDatabase(d.name));
+    localStorage.removeItem("gyaan_wipe");
+  } } catch (e) {}
+  const local = () => ({ localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  dbMain = initializeFirestore(app, local());
+  dbAlt = initializeFirestore(app, local(), "default");   // fallback if the database was created with the ID "default"
   // Analytics only works over http(s), not file://
   // Analytics starts only after the visitor has given consent
   let analyticsStarted = false;
@@ -66,7 +72,7 @@ function rememberAccount(u) {
   const dup = list.find(a => a.uid === u.uid && a.slot !== ACTIVE);
   if (dup) {   // this account is already saved in another slot: use that one instead of keeping two copies
     try { sessionStorage.removeItem(ADD_KEY); localStorage.setItem(SLOT_KEY, String(dup.slot)); } catch (e) {}
-    signOut(auth).catch(() => {}).finally(() => { location.href = "dashboard.html"; });
+    (markWipe(), signOut(auth)).catch(() => {}).finally(() => { location.href = "dashboard.html"; });
     return;
   }
   const rec = { slot: ACTIVE, uid: u.uid, email: u.email || "", name: u.displayName || "" };
@@ -305,7 +311,7 @@ export async function logout() {
   } catch (e) {}
   try { Object.keys(localStorage).filter(k => k.startsWith("gyaan_cache_")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   if (DEMO) { localStorage.removeItem(DEMO_KEY); location.href = "login.html"; return; }
-  await signOut(auth);
+  await (markWipe(), signOut(auth));
   leaveSlot("");          // only THIS account is logged out; another saved account opens if there is one
 }
 
@@ -521,7 +527,7 @@ function forceSignOut(reason) {
   const uid = auth.currentUser && auth.currentUser.uid;
   stopWatching();
   try { if (uid) localStorage.removeItem(REG_KEY(uid)); } catch (e) {}
-  signOut(auth).catch(() => {}).finally(() => leaveSlot(reason));
+  (markWipe(), signOut(auth)).catch(() => {}).finally(() => leaveSlot(reason));
 }
 async function bootSession(user) {
   if (DEMO || sessionBooted) return;
@@ -575,7 +581,7 @@ export async function logoutEverywhere(uid) {
   stopWatching();
   for (const d of await fsListPath(["users", uid, "devices"])) { try { await fsDeletePath(["users", uid, "devices", d.id]); } catch (e) {} }
   try { localStorage.removeItem(REG_KEY(uid)); } catch (e) {}
-  await signOut(auth);
+  await (markWipe(), signOut(auth));
   leaveSlot("all");
 }
 
@@ -677,6 +683,12 @@ export function fsWatchCol(path, cb, onErr) {
   return onSnapshot(collection(getDb(), ...path), s => cb(s.docs.map(x => ({ id: x.id, ...x.data() }))), e => { if (onErr) onErr(e); });
 }
 
+// Live listener on only the newest n documents of a collection (chat messages): opening a long chat reads n documents, not all of them.
+export function fsWatchColLast(path, n, cb, onErr) {
+  if (DEMO) return () => {};
+  return onSnapshot(query(collection(getDb(), ...path), orderBy("ts", "desc"), limit(n)), s => cb(s.docs.map(x => ({ id: x.id, ...x.data() }))), e => { if (onErr) onErr(e); });
+}
+
 // Live listener on a query (used for incoming calls). Returns an unsubscribe function.
 export function fsWatchWhere(name, conds, cb, onErr) {
   if (DEMO) return () => {};
@@ -687,3 +699,6 @@ export function fsWatchDoc(path, cb, onErr) {
   if (DEMO) return () => {};
   return onSnapshot(doc(getDb(), ...path), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => { if (onErr) onErr(e); });
 }
+
+function markWipe() { try { navigator.serviceWorker.getRegistration("/").then(r => r && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {}); } catch (e) {}   // no notifications after logout
+  try { localStorage.setItem("gyaan_wipe", "1"); } catch (e) {} }

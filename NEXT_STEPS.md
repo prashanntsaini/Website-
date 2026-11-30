@@ -49,3 +49,29 @@
 - Only people who accept your messages (their DM setting) can be added to a group.
 
 **Limits:** a file forwarded from someone else's message is shared, not copied. If the original sender deletes it for everyone, the forwarded copy can show "file not available". Group files are stored in the posts area, so any signed-in student who has the exact file link can open it (links cannot be guessed).
+
+
+## Active status, fewer reads, group calls (v31)
+**Publish first:** Firebase Console > Firestore > Rules > paste the new `firestore.rules` > Publish. Without it, group calls say "not allowed" and the active status is not saved. (`storage.rules` is unchanged.) Existing keys / IDs are untouched.
+
+**Active status (like Instagram)**
+- Green dot on the chat list and "Active now" / "Active 12m ago" / "Active 3h ago" under the name in a chat. After 24 hours nothing is shown.
+- Settings > Notifications > "Show activity status". If you turn it off, nobody sees your status and you do not see theirs either (only `hide: true` is stored, no time).
+- New files: `presence.js`. Changed: `layout.js`, `prefs.js`, `settings.html`, `messages.html`, `style.css`, `firestore.rules`.
+
+**Fewer Firestore reads**
+- Chat list: it used to re-read every chat every 20 seconds. Now it is one live listener, so Firestore only sends the chats that changed.
+- Open chat: it used to read every message in the chat each time. Now it loads the newest 40, and "Load earlier messages" at the top loads 40 more.
+- Status: nobody listens live. A chat reads the other person once and again at most every 2 minutes while visible; the list reads at most 10 people every 3 minutes. Everything is cached.
+- Unread badge in the menu is cached for 60 seconds (it re-read all chats on every page). Opening a chat no longer re-reads the profile.
+
+**Group voice / video calls**
+- Call and video buttons in the group chat header. Starting a call rings the other members on whatever page they are on, adds a "Started a video call" line with a Join button, and shows a green "Call in progress - Join" bar inside the chat while it runs.
+- Up to 6 people per call. Mute, camera on/off, flip camera, leave. Each tile shows the name, a mic-off mark and the profile picture when the camera is off. When the last person leaves, the chat gets a "call ended" line with the time.
+- New file: `groupcall.js`. Changed: `calls.js` (also stops a 1:1 call and a group call running at the same time).
+
+**Limits**
+- Everyone must have the website open to be rung (no push notifications on a static site).
+- The video goes directly between phones. On some mobile networks / offices a call cannot connect without a TURN server. If that happens, add one in `site-config.js` as `iceServers` (the same setting 1:1 calls use).
+- If someone closes the tab without pressing Leave, their tile disappears within about 2 minutes.
+- A replied-to message that is older than the loaded 40 says "Tap Load earlier messages" instead of jumping to it.

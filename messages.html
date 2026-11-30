@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=33"></script>
+  <script src="clean-url.js?v=35"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Messages | Gyaan Hub</title>
@@ -32,15 +32,15 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=33">
-<link rel="modulepreload" href="community.js?v=33">
-<link rel="modulepreload" href="media.js?v=33">
-<link rel="modulepreload" href="files.js?v=33">
-<link rel="modulepreload" href="player-utils.js?v=33">
-<link rel="stylesheet" href="style.css?v=33">
-<script src="site-config.js?v=33"></script>
-<script src="theme.js?v=33"></script>
-<script src="icons.js?v=33"></script>
+<link rel="modulepreload" href="auth.js?v=35">
+<link rel="modulepreload" href="community.js?v=35">
+<link rel="modulepreload" href="media.js?v=35">
+<link rel="modulepreload" href="files.js?v=35">
+<link rel="modulepreload" href="player-utils.js?v=35">
+<link rel="stylesheet" href="style.css?v=35">
+<script src="site-config.js?v=35"></script>
+<script src="theme.js?v=35"></script>
+<script src="icons.js?v=35"></script>
 </head>
 <body class="msg-page">
 <header class="nav">
@@ -68,11 +68,13 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=33";
-  import * as C from "./community.js?v=33";
-  import { initLightbox } from "./media.js?v=33";
-  import * as CALL from "./calls.js?v=33";
-  import * as UP from "./uploads.js?v=33";
+  import { protectPage } from "./auth.js?v=35";
+  import * as C from "./community.js?v=35";
+  import { initLightbox } from "./media.js?v=35";
+  import * as CALL from "./calls.js?v=35";
+  import * as GC from "./groupcall.js?v=35";
+  import * as PR from "./presence.js?v=35";
+  import * as UP from "./uploads.js?v=35";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
@@ -106,35 +108,61 @@
   addEventListener("resize", fitChat);
   const sepFmt = ms => { const d = new Date(ms), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? "Today " + t : d.toLocaleDateString([], { day: "numeric", month: "short" }) + ", " + t; };
   const firstName = n => String(n || "").trim().split(/\s+/)[0] || "Someone";
-  const chatHidden = c => { const h = hidden[c.id]; return !!(h && h.clearedAt && h.clearedAt >= (c.lastTs || 0)); };
-  // Read saver: one live listener (only changed chats are read) instead of downloading every chat every 20 seconds.
-  let liveChats = null;
-  function watchChats() {
-    return new Promise(done => {
-      C.A.fsWatchWhere("chats", [["participants", "array-contains", me.uid]], rows => {
-        const first = !liveChats;
-        liveChats = rows.filter(c => c.lastTs > 0).sort((a, b) => b.lastTs - a.lastTs);
-        if (first) done(); else loadList();
-      }, () => { liveChats = null; setInterval(() => { if (!document.hidden) loadList(); }, 60000); done(); });
-    });
+  const PAGE = 40;                                   // messages loaded at a time (older ones: "Load earlier messages")
+  let actTimer = null, listSeq = 0, chatsRaw = null, unsubList = null, firstResolve = null;
+  // "Active now" under the name in an open chat (one read, then at most every 2 minutes while the page is visible)
+  async function paintActive() {
+    if (!cur || cur.group) return;
+    const uid = cur.uid, el = $("d-sub"); if (!el) return;
+    const p = await PR.get(uid, 90000);
+    if (!cur || cur.uid !== uid) return;
+    const s = PR.status(p);
+    el.textContent = s ? s.text : "View profile"; el.classList.toggle("is-active", !!(s && s.on));
   }
+  // "Call in progress - Join" bar in a group chat
+  async function checkGc() {
+    if (!cur || !cur.group) return;
+    const gid = cur.cid, bn = $("gc-banner"); if (!bn) return;
+    const info = await GC.peek(gid).catch(() => null);
+    if (!cur || cur.cid !== gid) return;
+    if (!info || GC.inCall()) { bn.hidden = true; return; }
+    bn.hidden = false;
+    bn.innerHTML = `<span class="gcb-ic">${ic(info.type === "video" ? "video" : "call")}</span><div class="grow"><b>${info.type === "video" ? "Video" : "Voice"} call in progress</b><small>${info.count} in the call</small></div><button type="button" class="gcb-join" data-joingroup>Join</button>`;
+  }
+  window.addEventListener("gc-change", () => checkGc());
+  const chatHidden = c => { const h = hidden[c.id]; return !!(h && h.clearedAt && h.clearedAt >= (c.lastTs || 0)); };
+  // The chat list is a live listener: Firestore sends only the chats that changed, nothing is re-read while it is quiet.
+  function watchList() {
+    if (unsubList) return;
+    unsubList = C.A.fsWatchWhere("chats", [["participants", "array-contains", me.uid]], rows => {
+      chatsRaw = rows.filter(c => c.lastTs > 0).sort((a, b) => b.lastTs - a.lastTs);
+      if (firstResolve) { firstResolve(); firstResolve = null; }
+      loadList();
+    }, e => { if (firstResolve) { firstResolve(); firstResolve = null; } $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; });
+  }
+  const firstList = () => new Promise(res => { firstResolve = res; watchList(); setTimeout(() => { if (firstResolve) { firstResolve(); firstResolve = null; } }, 5000); });
   async function loadList() {
-    try { chats = (liveChats || await C.listChats(me.uid)).filter(c => !chatHidden(c)); } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; return; }
+    if (!chatsRaw) return;
+    const seq = ++listSeq;
+    chats = chatsRaw.filter(c => !chatHidden(c));
     const ps = await Promise.all(chats.map(c => C.isGroup(c) ? { name: c.name || "Group", group: true } : C.getProfile(C.otherOf(c, me.uid)).catch(() => null)));
     const lp = await Promise.all(chats.map(c => C.isGroup(c) && c.lastFrom && c.lastFrom !== me.uid && !c.lastSys ? C.getProfile(c.lastFrom).catch(() => null) : null));
+    if (seq !== listSeq) return;
     $("list").innerHTML = chats.length ? chats.map((c, i) => {
       const g = C.isGroup(c), o = g ? c.id : C.otherOf(c, me.uid), p = ps[i] || { name: "Student" }; profCache[o] = p;
       const un = C.isUnread(c, me.uid) && !(cur && cur.uid === o);
       const pre = c.lastFrom === me.uid && !c.lastSys ? "You: " : (g && lp[i] ? firstName(lp[i].name) + ": " : "");
-      const ava = g ? `<span class="lp">${C.groupAvatarHtml(p, "sm")}</span>` : `<span class="lp" data-lp="${esc(o)}">${C.avatarHtml(p, "sm")}</span>`;
+      const ava = g ? `<span class="lp">${C.groupAvatarHtml(p, "sm")}</span>` : `<span class="lp act-wrap" data-lp="${esc(o)}">${C.avatarHtml(p, "sm")}${PR.dot(o)}</span>`;
       return `<div class="cm-row ${cur && cur.uid === o ? "on" : ""} ${un ? "unread" : ""}" data-open="${esc(o)}">${ava}<div class="grow"><b>${esc(p.name)}${g ? "" : C.tk(o)}</b><small data-keep>${pre}${esc(c.lastText || "")}</small></div><span class="cm-time">${ago(c.lastTs)}</span>${un ? '<span class="cm-dot"></span>' : ""}</div>`;
     }).join("") : `<div class="empty">No conversations yet. Tap the people icon to make a group.</div>`;
+    // green dots: read the presence of the 10 newest people (cached, at most every 3 minutes), repaint once if something changed
+    PR.warm(chats.filter(c => !C.isGroup(c)).map(c => C.otherOf(c, me.uid))).then(ch => { if (ch && seq === listSeq) loadList(); }).catch(() => {});
   }
 
   function closeConv() {
     $("chat").classList.remove("in-conv"); document.body.classList.remove("msg-in-conv"); fitChat();
     if (unsub) { unsub(); unsub = null; } if (unsubG) { unsubG(); unsubG = null; }
-    stopBg(); $("conv").classList.remove("has-bg"); $("conv").style.background = ""; cur = null; replyTo = null; gInfoPaint = null; UP.refresh(); loadList();
+    clearInterval(actTimer); actTimer = null; stopBg(); $("conv").classList.remove("has-bg"); $("conv").style.background = ""; cur = null; replyTo = null; gInfoPaint = null; UP.refresh(); loadList();
   }
   const isMember = (c, u) => !!c && (c.participants || []).includes(u);
   const groupSub = c => (c.participants || []).length + " people";
@@ -160,6 +188,7 @@
   async function open(otherUid) {
     if (unsub) { unsub(); unsub = null; }
     if (unsubG) { unsubG(); unsubG = null; }
+    clearInterval(actTimer); actTimer = null;
     const isG = /^g_/.test(otherUid);
     replyTo = null; gInfoPaint = null;
     // the chat covers the whole screen straight away; the details are filled in as they arrive
@@ -174,7 +203,7 @@
       await Promise.all(chatDoc.participants.map(u => C.getProfile(u).then(p => { if (p) profCache[u] = p; }).catch(() => {})));
       prof = { name: chatDoc.name || "Group", group: true };
     } else {
-      prof = await C.getProfile(otherUid, true).catch(() => profCache[otherUid] || null);
+      prof = await C.getProfile(otherUid).catch(() => profCache[otherUid] || null);
       if (!prof) { $("chat").classList.remove("in-conv"); document.body.classList.remove("msg-in-conv"); C.toast("This student has no community profile."); return; }
     }
     profCache[otherUid] = prof;
@@ -191,16 +220,18 @@
       ? `<div class="cm-conv-head ig-head"><button class="ig-hb cm-back" id="back" type="button" aria-label="Back">${backIc}</button>
         <a class="ig-ava lp" id="g-ava" href="#" aria-label="Group info">${C.groupAvatarHtml(prof, "sm")}</a>
         <a class="grow ig-who lp" id="g-who" href="#"><b id="g-name">${esc(prof.name)}</b><small id="g-sub">${groupSub(chatDoc)}</small></a>
+        <button class="ig-hb" id="gcall-a" type="button" aria-label="Voice call" title="Group voice call">${ic("call")}</button><button class="ig-hb" id="gcall-v" type="button" aria-label="Video call" title="Group video call">${ic("video")}</button>
         <div class="cm-menu"><button class="ig-hb" id="menu" type="button" aria-label="More options">${ic("more")}</button>
           <div class="cm-menu-pop" id="pop">${groupMenu(chatDoc)}</div></div></div>`
       : `<div class="cm-conv-head ig-head"><button class="ig-hb cm-back" id="back" type="button" aria-label="Back">${backIc}</button>
         <a class="ig-ava lp" data-lp="__cur" href="profile.html?u=${pl}">${C.avatarHtml(prof, "sm")}</a>
-        <a class="grow ig-who lp" data-lp="__cur" href="profile.html?u=${pl}"><b>${esc(prof.name)}${C.tk(cur.uid)}</b><small>View profile</small></a>
+        <a class="grow ig-who lp" data-lp="__cur" href="profile.html?u=${pl}"><b>${esc(prof.name)}${C.tk(cur.uid)}</b><small id="d-sub">View profile</small></a>
         ${can.ok ? `<button class="ig-hb" id="call-a" type="button" aria-label="Voice call" title="Voice call">${ic("call")}</button><button class="ig-hb" id="call-v" type="button" aria-label="Video call" title="Video call">${ic("video")}</button>` : ""}
         <div class="cm-menu"><button class="ig-hb" id="menu" type="button" aria-label="More options">${ic("more")}</button>
           <div class="cm-menu-pop" id="pop">${can.ok ? `<button id="m-call-a" type="button">${ic("call")} Voice call</button><button id="m-call-v" type="button">${ic("video")} Video call</button>` : ""}<button id="m-profile" type="button">${ic("user")} View profile</button><button id="m-pic" type="button">${ic("image")} View profile picture</button><button id="m-share" type="button">${ic("share")} Share profile</button><button id="m-bg" type="button">${ic("sparkles")} Chat background</button><button id="m-clear" type="button">${ic("trash")} Delete chat for me</button><button id="m-report" type="button">${ic("flag")} Report</button><button id="m-block" type="button">${ic(blocked ? "check" : "ban")} ${blocked ? "Unblock" : "Block"}</button></div></div></div>`;
     $("conv").innerHTML = `
       ${head}
+      ${isG ? '<div class="gc-banner" id="gc-banner" hidden></div>' : ""}
       <div class="cm-msgs" id="msgs"><div class="cm-empty">${exists ? "Loading..." : "Say hello 👋 Ask a study doubt or share notes."}</div></div>
       ${can.ok ? `<div class="mx-replybar" id="replybar" hidden></div><div class="cm-pend" id="pend" hidden></div>
         <div class="cm-compose ig" id="compose">
@@ -224,7 +255,11 @@
         else if (b.id === "m-clear") clearChat(); else if (b.id === "g-leave") leaveNow();
       });
       watchGroup(cur.cid);
+      $("gcall-a").addEventListener("click", () => GC.start(cur.cid, cur.chat, "audio"));
+      $("gcall-v").addEventListener("click", () => GC.start(cur.cid, cur.chat, "video"));
+      checkGc();
     } else {
+      if (!blocked) { paintActive(); actTimer = setInterval(() => { if (!document.hidden) paintActive(); }, 120000); }
       if (can.ok) {
         $("call-a").addEventListener("click", () => CALL.startCall(otherUid, "audio", prof));
         $("call-v").addEventListener("click", () => CALL.startCall(otherUid, "video", prof));
@@ -269,12 +304,16 @@
   const visible = m => { const h = cur && hidden[cur.cid]; if (!h) return true; if (h.ids && h.ids[m.id]) return false; return !(h.clearedAt && (m.ts || 0) <= h.clearedAt); };
   function watch() {
     if (unsub) unsub();
-    const cid = cur.cid;
-    unsub = C.A.fsWatchCol(["chats", cid, "messages"], rows => {
+    const cid = cur.cid; if (!cur.lim) cur.lim = PAGE;
+    const lim = cur.lim;
+    unsub = C.A.fsWatchColLast(["chats", cid, "messages"], lim, rows => {
       if (!cur || cur.cid !== cid) return;
+      cur.more = rows.length >= lim;
       msgs = rows.filter(visible).sort((a, b) => (a.ts || 0) - (b.ts || 0));
       paintMsgs();
       C.markSeen(cid, me.uid);
+      const lc = [...msgs].reverse().find(x => x.call && x.call.group);
+      if (cur.group && lc && cur.gcSeen !== lc.id + lc.call.status) { cur.gcSeen = lc.id + lc.call.status; checkGc(); }
     }, e => { const b = $("msgs"); if (b) b.innerHTML = `<div class="cm-empty">${esc(C.errText(e))}</div>`; });
   }
 
@@ -297,7 +336,11 @@
   function paintMsgs() {
     const box = $("msgs"); if (!box) return;
     const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80, pb = pendBubbles();
-    box.innerHTML = (msgs.length || pb) ? msgs.map((m, i) => bubble(m, i)).join("") + pb : `<div class="cm-empty">Say hello 👋</div>`;
+    const more = cur && cur.more ? `<div class="cm-more"><button type="button" data-more>Load earlier messages</button></div>` : "";
+    box.innerHTML = (msgs.length || pb) ? more + msgs.map((m, i) => bubble(m, i)).join("") + pb : `<div class="cm-empty">Say hello 👋</div>`;
+    if (cur && cur.anchor && (msgs.length > cur.prevLen || !cur.more)) {          // after "Load earlier": stay on the message you were reading
+      const el = box.querySelector(`[data-row="${CSS.escape(cur.anchor)}"]`); if (el) box.scrollTop = Math.max(0, el.offsetTop - 60); cur.anchor = null;
+    }
     box.dataset.stick = (atEnd || msgs.length < 3 || pb) ? "1" : "";
     if (atEnd || msgs.length < 3 || pb) box.scrollTop = box.scrollHeight;
     hydrateAtts();
@@ -379,8 +422,11 @@
     const row = inner => `${sepHtml}<div class="cm-r ${mine ? "mine" : "theirs"} ${pos} ${m.call ? "is-call" : ""} ${reacts.length && !m.deleted ? "has-react" : ""}" data-row="${esc(m.id)}">${av}${inner}</div>`;
     if (m.deleted) return row(`<div class="cm-bubble unsent ${mine ? "mine" : ""}">${mine ? "You unsent this message" : "This message was unsent"}</div>`);
     if (m.call) {
-      const missed = m.call.status !== "completed";
-      return row(`<div class="cm-call ${missed ? "missed" : ""}"><span class="cm-call-ic">${ic(m.call.type === "video" ? "video" : "call")}</span><div class="grow"><b data-keep>${esc(m.text)}</b><small>${time}</small></div><button class="cm-call-back" data-callback="${m.call.type === "video" ? "video" : "audio"}" type="button">Call back</button></div>`);
+      const grp = !!m.call.group, missed = m.call.status !== "completed" && m.call.status !== "started";
+      const newest = grp && [...msgs].reverse().find(x => x.call && x.call.group);
+      const btn = grp ? (m.call.status === "started" && newest && newest.id === m.id && Date.now() - (m.ts || 0) < 6 * 3600000 ? `<button class="cm-call-back" data-joingroup type="button">Join</button>` : "")
+                      : `<button class="cm-call-back" data-callback="${m.call.type === "video" ? "video" : "audio"}" type="button">Call back</button>`;
+      return row(`<div class="cm-call ${missed ? "missed" : ""}"><span class="cm-call-ic">${ic(m.call.type === "video" ? "video" : "call")}</span><div class="grow"><b data-keep>${esc(m.text)}</b><small>${time}</small></div>${btn}</div>`);
     }
     let att = "";
     if (m.att) {
@@ -799,7 +845,7 @@
   function clearReply() { replyTo = null; renderReplyBar(); }
   function jumpTo(id) {
     const r = document.querySelector(`[data-row="${CSS.escape(id)}"]`);
-    if (!r) return C.toast("That message is not in this chat any more.", 2200);
+    if (!r) return C.toast("That message is older. Tap \"Load earlier messages\" at the top.", 2800);
     r.scrollIntoView({ block: "center", behavior: "smooth" }); r.classList.add("mx-flash"); setTimeout(() => r.classList.remove("mx-flash"), 1400);
   }
   async function doReact(m, emoji) {
@@ -965,6 +1011,10 @@
   C.onLongPress(document, "#send", () => openSendMenu());
 
   document.addEventListener("click", e => {
+    const moreBtn = e.target.closest("[data-more]");
+    if (moreBtn && cur) { cur.anchor = msgs[0] && msgs[0].id; cur.prevLen = msgs.length; cur.lim = (cur.lim || PAGE) + PAGE; watch(); return; }
+    const jg = e.target.closest("[data-joingroup]");
+    if (jg && cur && cur.group) { GC.join(cur.cid, cur.chat); return; }
     const cb = e.target.closest("[data-callback]");
     if (cb && cur) { CALL.startCall(cur.uid, cb.dataset.callback, cur.prof); return; }
     const bub = e.target.closest(".cm-bubble");
@@ -989,7 +1039,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=33").then(m => {
+    import("./accounts-ui.js?v=35").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -997,13 +1047,13 @@
     try {
       myProf = (await C.ensureMyProfile(user)).profile;
       hidden = await C.hiddenAll(user.uid);
-      await watchChats();
-      await loadList();
+      await firstList();
       const to = new URLSearchParams(location.search).get("to");
       if (to && to !== user.uid) await open(to).catch(err => C.toast(C.errText(err) || "Could not open this chat.", 5000));
+      setInterval(() => { if (!document.hidden) PR.warm(chats.filter(c => !C.isGroup(c)).map(c => C.otherOf(c, me.uid))).then(ch => { if (ch) loadList(); }).catch(() => {}); }, 180000);
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=33"></script>
+<script type="module" src="layout.js?v=35"></script>
 </body>
 </html>

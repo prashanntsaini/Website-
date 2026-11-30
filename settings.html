@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=33"></script>
+  <script src="clean-url.js?v=35"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Settings | Gyaan Hub</title>
@@ -27,10 +27,10 @@
 <meta name="twitter:title" content="Settings | Gyaan Hub">
 <meta name="twitter:description" content="Manage your Gyaan Hub account, privacy and preferences.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=33">
-<script src="site-config.js?v=33"></script>
-<script src="theme.js?v=33"></script>
-<script src="icons.js?v=33"></script>
+<link rel="stylesheet" href="style.css?v=35">
+<script src="site-config.js?v=35"></script>
+<script src="theme.js?v=35"></script>
+<script src="icons.js?v=35"></script>
 </head>
 <body class="st-page">
 <header class="nav">
@@ -173,6 +173,7 @@
       <h2 data-i18n="set.notifications">Notifications</h2>
       <div class="set-row"><div class="grow"><b data-i18n="set.nResults">Email my test results</b><small data-i18n="set.nResultsHint">Send a copy of your score and rank to your email after each test.</small></div><label class="sw"><input type="checkbox" data-pref="emailResults"><i></i></label></div>
       <div class="set-row"><div class="grow"><b data-i18n="set.nNew">New material alerts</b><small data-i18n="set.nNewHint">Show a NEW badge and a banner when new notes, videos or papers are added.</small></div><label class="sw"><input type="checkbox" data-pref="newAlerts"><i></i></label></div>
+      <div class="set-row"><div class="grow"><b>Show activity status</b><small>Let people you chat with see when you are active. If you turn this off, you will not see their status either.</small></div><label class="sw"><input type="checkbox" data-pref="showActive"><i></i></label></div>
     </div>
 
     </div>
@@ -246,12 +247,12 @@
 
 <script type="module">
   import { protectPage, logout, friendly, currentUser, isDemo, hasPassword, isGoogleUser, setDisplayName, saveUserDoc,
-           listDevices, sessionReady, removeDevice, logoutOthers, logoutEverywhere, deviceId, changePassword, changeEmail, deleteAccount, exportData, toMs, withdrawConsent } from "./auth.js?v=33";
-  import { getPrefs, savePrefs } from "./prefs.js?v=33";
-  import { t, applyI18n, lang } from "./i18n.js?v=33";
-  import { squareAvatar } from "./media.js?v=33";
-  import * as SUB from "./sub.js?v=33";
-  import { loadSite } from "./auth.js?v=33";
+           listDevices, sessionReady, removeDevice, logoutOthers, logoutEverywhere, deviceId, changePassword, changeEmail, deleteAccount, exportData, toMs, withdrawConsent } from "./auth.js?v=35";
+  import { getPrefs, savePrefs } from "./prefs.js?v=35";
+  import { t, applyI18n, lang } from "./i18n.js?v=35";
+  import { squareAvatar } from "./media.js?v=35";
+  import * as SUB from "./sub.js?v=35";
+  import { loadSite } from "./auth.js?v=35";
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -483,7 +484,7 @@
     $("st-none").hidden = any;
   });
   $("st-logout").addEventListener("click", logout);
-  $("st-accounts").addEventListener("click", () => import("./accounts-ui.js?v=33").then(m => m.openAccountSheet()));
+  $("st-accounts").addEventListener("click", () => import("./accounts-ui.js?v=35").then(m => m.openAccountSheet()));
 
   /* ---------- page start ---------- */
   $("s-logout").addEventListener("click", logout);
@@ -565,6 +566,7 @@
   applyI18n();
   route();
 </script>
-<script type="module" src="layout.js?v=33"></script>
+<script type="module" src="layout.js?v=35"></script>
+<script type="module">import "./push.js?v=35";</script>
 </body>
 </html>
