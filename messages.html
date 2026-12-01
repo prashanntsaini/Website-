@@ -41,6 +41,7 @@
 <script src="site-config.js?v=36"></script>
 <script src="theme.js?v=36"></script>
 <script src="icons.js?v=36"></script>
+<link rel="stylesheet" href="chat-ui.css?v=1">
 </head>
 <body class="msg-page">
 <header class="nav">
@@ -284,6 +285,7 @@
     applyBg();
     if (can.ok) {
       $("send").addEventListener("click", send);
+      $("send").addEventListener("click", e => { const b = e.currentTarget; b.classList.remove("fly"); void b.offsetWidth; b.classList.add("fly"); setTimeout(() => b.classList.remove("fly"), 520); });
       $("txt").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
       $("attach").addEventListener("click", () => $("file").click());
       $("gal").addEventListener("click", () => $("file-gal").click());
