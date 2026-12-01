@@ -38,3 +38,5 @@ body .ig-send:disabled::after{content:"";position:absolute;width:22px;height:22p
 @keyframes sRing{0%{box-shadow:0 0 0 0 rgba(120,100,255,.55)}100%{box-shadow:0 0 0 14px rgba(120,100,255,0)}}
 @keyframes sSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){body .ig-send,body .ig-send svg{animation:none!important}}
+
+.mx-seen{align-self:flex-end;margin:3px 6px 0;font-size:12px;color:var(--muted)}

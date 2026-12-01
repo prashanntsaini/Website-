@@ -306,15 +306,37 @@
     if (unsub) unsub();
     const cid = cur.cid; if (!cur.lim) cur.lim = PAGE;
     const lim = cur.lim;
-    unsub = C.A.fsWatchColLast(["chats", cid, "messages"], lim, rows => {
+    const u1 = C.A.fsWatchColLast(["chats", cid, "messages"], lim, rows => {
       if (!cur || cur.cid !== cid) return;
       cur.more = rows.length >= lim;
       msgs = rows.filter(visible).sort((a, b) => (a.ts || 0) - (b.ts || 0));
       paintMsgs();
-      C.markSeen(cid, me.uid);
+      markIfSeen();
       const lc = [...msgs].reverse().find(x => x.call && x.call.group);
       if (cur.group && lc && cur.gcSeen !== lc.id + lc.call.status) { cur.gcSeen = lc.id + lc.call.status; checkGc(); }
     }, e => { const b = $("msgs"); if (b) b.innerHTML = `<div class="cm-empty">${esc(C.errText(e))}</div>`; });
+    // the chat document carries everyone's "seen_<uid>" time: one small field per person, no per-message writes
+    const u2 = C.A.fsWatchDoc(["chats", cid], d => { if (cur && cur.cid === cid) { cur.chat = d || cur.chat; paintSeen(); } }, () => {});
+    unsub = () => { u1(); u2(); };
+  }
+  // One write when the newest message from someone else has been on screen; own messages and hidden tabs cause none.
+  function markIfSeen() {
+    if (!cur || document.hidden) return;
+    const last = [...msgs].reverse().find(x => x.from !== me.uid);
+    if (last && (cur.seenW || 0) < (last.ts || 0)) { cur.seenW = last.ts || 1; C.markSeen(cur.cid, me.uid); }
+  }
+  document.addEventListener("visibilitychange", markIfSeen);
+  // "Seen" / "Sent" line under my newest message (groups: "Seen by N")
+  function paintSeen() {
+    const box = $("msgs"); if (!box || !cur) return;
+    let el = $("seenline");
+    const last = [...msgs].reverse().find(m => !m.sys);
+    if (!last || last.from !== me.uid || !cur.chat) { if (el) el.remove(); return; }
+    const others = (cur.chat.participants || []).filter(u => u !== me.uid);
+    const n = others.filter(u => (cur.chat["seen_" + u] || 0) >= (last.ts || 0)).length;
+    const text = cur.group ? (n ? "Seen by " + n : "Sent") : (n ? "Seen" : "Sent");
+    if (!el) { box.insertAdjacentHTML("beforeend", '<div class="mx-seen" id="seenline"></div>'); el = $("seenline"); }
+    if (el.textContent !== text) { el.textContent = text; if (box.scrollHeight - box.scrollTop - box.clientHeight < 120) box.scrollTop = box.scrollHeight; }
   }
 
   /* ---------- attachments ---------- */
@@ -338,6 +360,7 @@
     const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80, pb = pendBubbles();
     const more = cur && cur.more ? `<div class="cm-more"><button type="button" data-more>Load earlier messages</button></div>` : "";
     box.innerHTML = (msgs.length || pb) ? more + msgs.map((m, i) => bubble(m, i)).join("") + pb : `<div class="cm-empty">Say hello 👋</div>`;
+    paintSeen();
     if (cur && cur.anchor && (msgs.length > cur.prevLen || !cur.more)) {          // after "Load earlier": stay on the message you were reading
       const el = box.querySelector(`[data-row="${CSS.escape(cur.anchor)}"]`); if (el) box.scrollTop = Math.max(0, el.offsetTop - 60); cur.anchor = null;
     }
