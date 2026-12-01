@@ -9,8 +9,8 @@
 //           - everything is cached in memory, so repainting the list costs nothing
 //  PRIVACY  Settings > "Show activity status". When it is off, only { hide: true } is stored (no time at all) and you do
 //           not see anyone else's status either - same rule as Instagram.
-import * as A from "./auth.js?v=31";
-import { getPrefs } from "./prefs.js?v=31";
+import * as A from "./auth.js?v=34";
+import { getPrefs } from "./prefs.js?v=34";
 
 const HB_MS = 4 * 60000;          // heartbeat while the page is visible
 const ON_MS = 6 * 60000;          // "Active now" while the last heartbeat is newer than this

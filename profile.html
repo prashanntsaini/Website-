@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=31"></script>
+  <script src="clean-url.js?v=34"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile | Gyaan Hub</title>
@@ -32,15 +32,15 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=31">
-<link rel="modulepreload" href="community.js?v=31">
-<link rel="modulepreload" href="media.js?v=31">
-<link rel="modulepreload" href="files.js?v=31">
-<link rel="modulepreload" href="player-utils.js?v=31">
-<link rel="stylesheet" href="style.css?v=31">
-<script src="site-config.js?v=31"></script>
-<script src="theme.js?v=31"></script>
-<script src="icons.js?v=31"></script>
+<link rel="modulepreload" href="auth.js?v=34">
+<link rel="modulepreload" href="community.js?v=34">
+<link rel="modulepreload" href="media.js?v=34">
+<link rel="modulepreload" href="files.js?v=34">
+<link rel="modulepreload" href="player-utils.js?v=34">
+<link rel="stylesheet" href="style.css?v=34">
+<script src="site-config.js?v=34"></script>
+<script src="theme.js?v=34"></script>
+<script src="icons.js?v=34"></script>
 </head>
 <body class="pf-page">
 <header class="nav">
@@ -58,10 +58,10 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=31";
-  import * as C from "./community.js?v=31";
-  import * as UP from "./uploads.js?v=31";
-  import { initLightbox } from "./media.js?v=31";
+  import { protectPage } from "./auth.js?v=34";
+  import * as C from "./community.js?v=34";
+  import * as UP from "./uploads.js?v=34";
+  import { initLightbox } from "./media.js?v=34";
   initLightbox();
   const $ = id => document.getElementById(id);
   const { esc } = C;
@@ -498,57 +498,6 @@
       <button class="btn btn-gold" data-act="accept" data-id="${esc(p.id)}">Accept</button><button class="btn btn-ghost" data-act="decline" data-id="${esc(p.id)}">Decline</button></div>`).join("")}</div>`;
   }
 
-  /* ---------- edit profile ---------- */
-  function openEdit(welcome) {
-    let av = prof.avatar || "";
-    const s = stats || {};
-    const m = modal(`<h2>${welcome ? "Set up your profile" : "Edit profile"}<button class="cm-x" aria-label="Close">✕</button></h2>
-      ${welcome ? '<p class="cm-sub" style="font-size:17px">Choose how you appear to other students. You can change all of this later.</p>' : ""}
-      <div class="cm-field" style="display:flex;gap:14px;align-items:center"><div id="e-av"></div>
-        <div><button class="btn btn-ghost" id="e-up" type="button">${ic("camera")} Upload photo</button> <button class="btn btn-ghost" id="e-rm" type="button">Remove</button><input type="file" id="e-file" accept="image/*" hidden></div></div>
-      <div class="cm-field"><label>Or pick an avatar</label><div class="cm-presets" id="e-pre"></div></div>
-      <div class="cm-field"><label for="e-name">Name</label><input id="e-name" maxlength="40" value="${esc(prof.name)}"></div>
-      <div class="cm-field"><label for="e-user">Username</label><input id="e-user" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(prof.username || "")}" ${C.unameLeft(prof).left ? "" : "disabled"}>
-        <small class="cm-sub">${C.unameLeft(prof).left} of ${C.UNAME_MAX} changes left in ${C.UNAME_DAYS} days.${C.unameLeft(prof).left ? "" : " Next change on " + dateTxt(C.unameLeft(prof).nextAt) + "."}</small></div>
-      <div class="cm-field"><label for="e-bio">Short bio (max 160)</label><textarea id="e-bio" maxlength="160" rows="2" placeholder="e.g. Class 12, preparing for NEET">${esc(s.bio || "")}</textarea></div>
-      <div class="cm-field"><label for="e-course">Class / course (used for course-wise rank)</label><select id="e-course"><option value="">Not set</option>${C.COURSES.map(c => `<option ${C.sameCourse(c, s.course) ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-      <label class="toggle"><span><b>Private profile</b><small>Others see only your photo and name. People must send a request and you must accept before they can follow you or see your rank and followers.</small></span><input type="checkbox" id="e-priv" ${prof.isPrivate ? "checked" : ""}><i></i></label>
-      <label class="toggle"><span><b>Hide my rank</b><small>Your rank is shown only to you, and you are not listed on the leaderboard.</small></span><input type="checkbox" id="e-hide" ${prof.hideRank ? "checked" : ""}><i></i></label>
-      <div class="cm-field"><label for="e-dm">Who can message me?</label><select id="e-dm">
-        <option value="followers" ${(prof.dm || "followers") === "followers" ? "selected" : ""}>Only students I follow</option>
-        <option value="all" ${prof.dm === "all" ? "selected" : ""}>Everyone</option>
-        <option value="none" ${prof.dm === "none" ? "selected" : ""}>Nobody</option></select></div>
-      <div class="cm-msg" id="e-msg"></div>
-      <div class="cm-actions"><button class="btn btn-gold" id="e-save">Save</button><button class="btn btn-ghost cm-x" type="button">Cancel</button></div>`);
-    const q = id => m.el.querySelector("#" + id);
-    const paint = () => {
-      q("e-av").innerHTML = C.avatarHtml({ name: q("e-name").value || prof.name, avatar: av }, "xl");
-      q("e-pre").querySelectorAll("button").forEach(b => b.classList.toggle("on", av === "preset:" + b.dataset.p));
-    };
-    q("e-pre").innerHTML = C.PRESETS.map(id => `<button type="button" data-p="${id}" aria-label="${id} avatar">${C.avatarHtml({ avatar: "preset:" + id }, "sm")}</button>`).join("");
-    q("e-pre").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { av = "preset:" + b.dataset.p; paint(); } });
-    q("e-up").addEventListener("click", () => q("e-file").click());
-    q("e-file").addEventListener("change", async e => {
-      const f = e.target.files[0]; e.target.value = "";
-      if (!f) return;
-      try { av = await C.photoFromFile(f); paint(); } catch (err) { say(q("e-msg"), err.message || "Could not read that image.", "err"); }
-    });
-    q("e-rm").addEventListener("click", () => { av = ""; paint(); });
-    q("e-name").addEventListener("input", paint);
-    q("e-user").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); });
-    paint();
-    q("e-save").addEventListener("click", async () => {
-      const name = q("e-name").value.trim();
-      if (name.length < 2) return say(q("e-msg"), "Please enter your name (at least 2 letters).", "err");
-      const b = q("e-save"); b.disabled = true; say(q("e-msg"), "Saving...");
-      try {
-        const un = q("e-user").value.trim();
-        if (!q("e-user").disabled && un !== (prof.username || "")) { prof = await C.changeUsername(me, un); myProf = prof; }   // first, so a taken name stops the save
-        await C.saveMyProfile(me, { name, bio: q("e-bio").value.trim(), course: q("e-course").value, avatar: av, isPrivate: q("e-priv").checked, hideRank: q("e-hide").checked, dm: q("e-dm").value });
-        m.close(); await load(); C.toast("Profile saved", 2500);
-      } catch (err) { say(q("e-msg"), err && err.code ? C.errText(err) : (err.message || "Could not save."), "err"); b.disabled = false; }
-    });
-  }
 
   /* ---------- report ---------- */
   function openReport() {
@@ -580,7 +529,7 @@
     const act = b.dataset.act, id = b.dataset.id;
     try {
       if (act === "menu") pop.classList.toggle("open");
-      else if (act === "edit") openEdit(false);
+      else if (act === "edit") location.href = "settings.html#account";
       else if (act === "share") { if (pop) pop.classList.remove("open"); await C.shareProfile(prof, uid); }
       else if (act === "viewpic") { if (pop) pop.classList.remove("open"); C.viewPhoto(prof); }
       else if (act === "topmenu") $("tpop").classList.toggle("open");
@@ -656,12 +605,12 @@
       isMe = uid === user.uid;
       await load();
       if (params.get("reel")) openReel(params.get("reel"));
-      if (isMe && (r.created || params.get("welcome"))) { openEdit(true); history.replaceState(null, "", "profile.html"); }
+      if (isMe && (r.created || params.get("welcome"))) { location.replace("settings.html#account"); }
     } catch (e) {
       $("app").innerHTML = `<div class="panel cm-lock"><div class="big">${ic("warning")}</div><h2>Could not load</h2><p class="cm-sub">${esc(C.errText(e))}</p></div>`;
     }
   });
 </script>
-<script type="module" src="layout.js?v=31"></script>
+<script type="module" src="layout.js?v=34"></script>
 </body>
 </html>

@@ -71,7 +71,7 @@ window.addEventListener("beforeunload", e => { if (jobs.some(j => !j.persisted &
 window.addEventListener("online", () => { jobs.filter(j => j.state === "failed" && j.offline).forEach(j => j.retry()); });
 
 /* ---------- what each kind of job does ---------- */
-const libs = () => Promise.all([import("./community.js?v=31"), import("./files.js?v=31")]);
+const libs = () => Promise.all([import("./community.js?v=34"), import("./files.js?v=34")]);
 async function runJob(job, onP, signal) {
   const rec = job.rec, [C, F] = await libs();
   const file = job.file;
@@ -102,7 +102,7 @@ async function runJob(job, onP, signal) {
 }
 async function notify(kind, job, err) {
   try {
-    const C = await import("./community.js?v=31"), post = job.rec.type === "post", reel = post && job.rec.data.kind === "reel";
+    const C = await import("./community.js?v=34"), post = job.rec.type === "post", reel = post && job.rec.data.kind === "reel";
     if (kind === "done") { if (post) C.toast(reel ? "Reel uploaded" : "Post uploaded", 2200); }
     else C.toast(err && err.code === "permission-denied" ? "This could not be sent. The student may not accept messages from you, or the updated Firestore/Storage rules are not published yet." : (err && err.code ? C.errText(err) : ((err && err.message) || "Upload failed")), 6500);
   } catch (e) {}
@@ -139,7 +139,7 @@ function drop(job) { const i = jobs.indexOf(job); if (i < 0) return; jobs.splice
 
 const kindOf = f => { const t = (f.type || "").toLowerCase(), n = (f.name || "").toLowerCase();
   return t.startsWith("image/") && !/svg/.test(t) ? "image" : (t.startsWith("video/") || /\.(mp4|webm|mov|m4v|3gp|mkv)$/.test(n)) ? "video" : (t.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|aac|opus)$/.test(n)) ? "audio" : "file"; };
-async function currentUid() { try { const a = await import("./auth.js?v=31"); const u = a.currentUser(); return u ? u.uid : ""; } catch (e) { return ""; } }
+async function currentUid() { try { const a = await import("./auth.js?v=34"); const u = a.currentUser(); return u ? u.uid : ""; } catch (e) { return ""; } }
 
 function addJob(rec, file, state) {
   const job = {
@@ -205,9 +205,18 @@ function thumbOf(j) {
   if (!thumbs[j.id]) { try { thumbs[j.id] = URL.createObjectURL(j.file); } catch (e) { return `<span class="up-ic">${kindIc(j.kind)}</span>`; } }
   return `<span class="up-ic up-th"><img src="${thumbs[j.id]}" alt=""></span>`;
 }
+const bannerAt = {}; let bannerT = 0;
 function paintTray() {
   if (!document.body) return;
-  const shown = jobs.filter(j => !(hideFilter.fn && hideFilter.fn(j)));
+  // phone-style banner: slides in, stays a few seconds, slides away (a failed upload stays until you act on it)
+  const now = Date.now(); let wait = 0;
+  const shown = jobs.filter(j => !(hideFilter.fn && hideFilter.fn(j))).filter(j => {
+    if (j.state === "failed") return true;
+    const k = j.id + j.state; if (!bannerAt[k]) bannerAt[k] = now;
+    const left = 3800 - (now - bannerAt[k]); if (left > 0) wait = wait ? Math.min(wait, left) : left;
+    return left > 0;
+  });
+  clearTimeout(bannerT); if (wait) bannerT = setTimeout(paintTray, wait + 20);
   if (!shown.length) { if (tray) { tray.innerHTML = ""; tray.hidden = true; } return; }
   const t = ensureTray(); t.hidden = false;
   const post = j => j.rec.type === "post";

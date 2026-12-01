@@ -1,6 +1,6 @@
 // Gyaan Hub - account switcher sheet (several accounts on one device, like Instagram / Facebook)
-import { getAccounts, accountSlot, switchAccount, startAddAccount, logout, maxAccounts, currentUser } from "./auth.js?v=31";
-import { t } from "./i18n.js?v=31";
+import { getAccounts, accountSlot, switchAccount, startAddAccount, logout, maxAccounts, currentUser } from "./auth.js?v=34";
+import { t } from "./i18n.js?v=34";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const label = a => a.name || (a.email ? a.email.split("@")[0] : "Account");
@@ -50,7 +50,7 @@ export function openAccountSheet() {
       </button>`).join("")}
       <button type="button" class="acc-row acc-add" ${full ? "disabled" : ""} style="animation-delay:${ordered.length * 45}ms">
         <span class="acc-plus">${ICON.plus}</span>
-        <span class="acc-t"><b>${esc(t("acc.add"))}</b><small>${full ? esc(t("acc.max")) : "Sign in or create another account"}</small></span>
+        <span class="acc-t"><b>${esc(t("acc.add"))}</b><small>${full ? esc(t("acc.max")) : "Sign in, or use a +alias of the same email"}</small></span>
       </button>
     </div>
     <button type="button" class="acc-out">${ICON.out}<span>${esc(t("acc.logoutThis"))}</span></button>

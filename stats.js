@@ -78,7 +78,7 @@ export function todayCardHtml() {
       <div class="gs-main">
         <h3>${done ? "Daily goal complete!" : "Today's goal"}</h3>
         <p>${t.answered} / ${t.goal} questions${t.answered ? " · " + Math.round(t.correct / t.answered * 100) + "% correct" : ""}</p>
-        <button type="button" class="gs-goal" id="gs-goal">Change goal</button>
+        <a class="gs-goal" id="gs-goal" href="settings.html#study" style="text-decoration:none;display:inline-block">Change goal</a>
       </div>
     </div>
     <div class="gs-chips">
@@ -93,10 +93,6 @@ export function todayCardHtml() {
 export function mountTodayCard(host) {
   const draw = () => {
     host.innerHTML = todayCardHtml();
-    host.querySelector("#gs-goal").onclick = () => {
-      const cur = getGoal(), next = GOAL_OPTIONS[(GOAL_OPTIONS.indexOf(cur) + 1) % GOAL_OPTIONS.length] || 20;
-      setGoal(next); draw();
-    };
   };
   draw();
   return draw;

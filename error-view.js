@@ -1,7 +1,7 @@
 /* Gyaan Hub - "Something went wrong" view (all vector, no images).
    Used by error.html / 404.html and by any page that needs an inline failure state:
 
-     import { renderError } from "./error-view.js?v=31";
+     import { renderError } from "./error-view.js?v=34";
      renderError(document.getElementById("feed"), {
        code: "NET",                       // short label shown in the chip (optional)
        title: "We lost the connection",   // optional

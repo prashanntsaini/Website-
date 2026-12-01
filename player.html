@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=31"></script>
+  <script src="clean-url.js?v=34"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Viewer | Gyaan Hub</title>
@@ -27,11 +27,11 @@
 <meta name="twitter:title" content="Viewer | Gyaan Hub">
 <meta name="twitter:description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=31">
-<script src="site-config.js?v=31"></script>
-<script src="theme.js?v=31"></script>
-<script src="ads.js?v=31"></script>
-<script src="icons.js?v=31"></script>
+<link rel="stylesheet" href="style.css?v=34">
+<script src="site-config.js?v=34"></script>
+<script src="theme.js?v=34"></script>
+<script src="ads.js?v=34"></script>
+<script src="icons.js?v=34"></script>
 </head>
 <body>
 <header class="nav">
@@ -60,11 +60,11 @@
 </main>
 
 <script type="module">
-  import { protectPage, saveProgress, getProgress } from "./auth.js?v=31";
-  import { detect, isSafeUrl, keyOf, fmtTime, esc, QUALITY_MAP, QUALITY_LABEL } from "./player-utils.js?v=31";
-  import { getPrefs, saverOn } from "./prefs.js?v=31";
-  import { t, applyI18n } from "./i18n.js?v=31";
-  import { initLightbox } from "./media.js?v=31";
+  import { protectPage, saveProgress, getProgress } from "./auth.js?v=34";
+  import { detect, isSafeUrl, keyOf, fmtTime, esc, QUALITY_MAP, QUALITY_LABEL } from "./player-utils.js?v=34";
+  import { getPrefs, savePrefs, saverOn } from "./prefs.js?v=34";
+  import { t, applyI18n } from "./i18n.js?v=34";
+  import { initLightbox } from "./media.js?v=34";
 
   const $ = id => document.getElementById(id);
   const q = new URLSearchParams(location.search);
@@ -240,7 +240,7 @@
     tools.innerHTML = `<button id="p-prev" title="Previous">◀</button><input id="p-num" type="number" min="1" max="${n}" value="1"><span id="p-of">/ ${n}</span><button id="p-next" title="Next">▶</button>
       <button id="z-out" title="Zoom out">−</button><span id="z-val" style="min-width:48px;text-align:center">100%</span><button id="z-in" title="Zoom in">+</button><button id="z-fit">${esc(t("pl.fit"))}</button>
       <button id="p-night" title="${esc(t("pl.night"))}">🌙</button><span class="sp"></span>`;
-    const night = localStorage.getItem("gyaan_pdf_invert") === "1";
+    const night = !!getPrefs().pdfNight;
     if (night) { scroller.classList.add("invert"); $("p-night").classList.add("on"); }
 
     function sizeWraps() {
@@ -281,7 +281,7 @@
     const goto = p => { p = Math.min(n, Math.max(1, p)); scroller.scrollTo({ top: wraps[p - 1].offsetTop - 8 }); };
     $("p-prev").addEventListener("click", () => goto(curPage - 1)); $("p-next").addEventListener("click", () => goto(curPage + 1));
     $("p-num").addEventListener("change", e => goto(parseInt(e.target.value, 10) || 1));
-    $("p-night").addEventListener("click", e => { const on = scroller.classList.toggle("invert"); e.currentTarget.classList.toggle("on", on); try { localStorage.setItem("gyaan_pdf_invert", on ? "1" : "0"); } catch (err) {} });
+    $("p-night").addEventListener("click", e => { const on = scroller.classList.toggle("invert"); e.currentTarget.classList.toggle("on", on); savePrefs({ pdfNight: on }); });
 
     let tick = false;
     scroller.addEventListener("scroll", () => {
@@ -354,6 +354,6 @@
   protectPage(u => { user = u; $("who").textContent = u.email; applyI18n(); init(); });
   applyI18n();
 </script>
-<script type="module" src="layout.js?v=31"></script>
+<script type="module" src="layout.js?v=34"></script>
 </body>
 </html>

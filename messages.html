@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=31"></script>
+  <script src="clean-url.js?v=34"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Messages | Gyaan Hub</title>
@@ -32,15 +32,15 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=31">
-<link rel="modulepreload" href="community.js?v=31">
-<link rel="modulepreload" href="media.js?v=31">
-<link rel="modulepreload" href="files.js?v=31">
-<link rel="modulepreload" href="player-utils.js?v=31">
-<link rel="stylesheet" href="style.css?v=31">
-<script src="site-config.js?v=31"></script>
-<script src="theme.js?v=31"></script>
-<script src="icons.js?v=31"></script>
+<link rel="modulepreload" href="auth.js?v=34">
+<link rel="modulepreload" href="community.js?v=34">
+<link rel="modulepreload" href="media.js?v=34">
+<link rel="modulepreload" href="files.js?v=34">
+<link rel="modulepreload" href="player-utils.js?v=34">
+<link rel="stylesheet" href="style.css?v=34">
+<script src="site-config.js?v=34"></script>
+<script src="theme.js?v=34"></script>
+<script src="icons.js?v=34"></script>
 </head>
 <body class="msg-page">
 <header class="nav">
@@ -68,13 +68,13 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=31";
-  import * as C from "./community.js?v=31";
-  import { initLightbox } from "./media.js?v=31";
-  import * as CALL from "./calls.js?v=31";
-  import * as GC from "./groupcall.js?v=31";
-  import * as PR from "./presence.js?v=31";
-  import * as UP from "./uploads.js?v=31";
+  import { protectPage } from "./auth.js?v=34";
+  import * as C from "./community.js?v=34";
+  import { initLightbox } from "./media.js?v=34";
+  import * as CALL from "./calls.js?v=34";
+  import * as GC from "./groupcall.js?v=34";
+  import * as PR from "./presence.js?v=34";
+  import * as UP from "./uploads.js?v=34";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
@@ -237,7 +237,6 @@
         <div class="cm-compose ig" id="compose">
           <button class="ig-cam" id="cam" type="button" aria-label="Take a photo">${ic("camera")}</button>
           <textarea id="txt" maxlength="1000" placeholder="Message..." rows="1" enterkeyhint="send"></textarea>
-          <button class="ig-ico" id="sched" type="button" aria-label="Schedule message" title="Schedule message"><span class="vi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></button>
           <span class="ig-tools"><button class="ig-ico ig-gif" id="gif" type="button" aria-label="Send a GIF">GIF</button><button class="ig-ico" id="gal" type="button" aria-label="Photo or video">${ic("image")}</button><button class="ig-ico" id="attach" type="button" aria-label="Send a PDF, APK or any file">${ic("paperclip")}</button></span>
           <button class="ig-send" id="send" type="button">Send</button>
           <input type="file" id="file" hidden><input type="file" id="file-gal" accept="image/*,video/*" hidden><input type="file" id="file-cam" accept="image/*" capture="environment" hidden>
@@ -290,7 +289,6 @@
       $("gal").addEventListener("click", () => $("file-gal").click());
       $("cam").addEventListener("click", () => $("file-cam").click());
       $("gif").addEventListener("click", openGif);
-      $("sched").addEventListener("click", openSched);
       ["file", "file-gal", "file-cam"].forEach(id => $(id).addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) setPending(f); }));
       $("txt").addEventListener("input", syncCompose);
       $("txt").addEventListener("focus", () => setTimeout(() => { const b = $("msgs"); if (b) b.scrollTop = b.scrollHeight; }, 250));
@@ -404,9 +402,8 @@
   // a reel sent in a chat: cover picture + owner + caption, tap to open the reel (like Instagram)
   function reelCardHtml(sh) {
     if (!sh || sh.k !== "reel" || !/^[A-Za-z0-9_-]{1,80}$/.test(String(sh.id || ""))) return "";
-    const media = sh.cover && SAFE_COVER.test(sh.cover) ? `<img src="${sh.cover}" alt="" loading="lazy">`
-      : (sh.vurl && C.STORAGE_HOST.test(sh.vurl)) ? `<video muted playsinline preload="metadata" src="${esc(sh.vurl)}#t=0.1"></video>` : `<span class="rc-ph"></span>`;
-    return `<a class="mx-reel" href="reels.html?reel=${encodeURIComponent(sh.id)}"><span class="rc-by"><b data-keep>${esc(sh.name || "Student")}</b></span><span class="rc-media">${media}<span class="rc-play">${ic("play")}</span><span class="rc-tag">${ic("film")} Reel</span></span>${sh.cap ? `<span class="rc-cap" data-keep>${esc(sh.cap)}</span>` : ""}</a>`;
+    const cover = sh.cover && SAFE_COVER.test(sh.cover) ? `<img src="${sh.cover}" alt="" loading="lazy">` : "";   // cover picture only, the video is never loaded here
+    return `<a class="mx-reel" href="reels.html?reel=${encodeURIComponent(sh.id)}"><span class="rc-media ${cover ? "" : "nocover"}">${cover}<span class="rc-by"><b data-keep>${esc(sh.name || "Student")}</b></span><span class="rc-film">${ic("film")}</span>${cover ? "" : `<span class="rc-play">${ic("play")}</span>`}</span></a>`;
   }
   function bubble(m, i) {
     const prev = msgs[i - 1], next = msgs[i + 1], mine = m.from === me.uid, time = fmt(m.ts || Date.now());
@@ -1039,7 +1036,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=31").then(m => {
+    import("./accounts-ui.js?v=34").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -1054,6 +1051,6 @@
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=31"></script>
+<script type="module" src="layout.js?v=34"></script>
 </body>
 </html>

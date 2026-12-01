@@ -1,5 +1,5 @@
 // Gyaan Hub - English UI text. Add more keys here; use data-i18n="key" in HTML or t("key") in JS.
-import { getPrefs } from "./prefs.js?v=31";
+import { getPrefs } from "./prefs.js?v=34";
 
 const D = {
   en: {
@@ -7,7 +7,7 @@ const D = {
     "nav.privacy": "Privacy Policy", "nav.terms": "Terms of Use", "nav.cookies": "Cookie preferences",
     "nav.signin": "Sign In", "nav.signup": "Sign Up", "nav.logout": "Logout", "nav.signedAs": "Signed in as",
     "acc.title": "Accounts", "acc.add": "Add account", "acc.switch": "Switch account", "acc.logoutThis": "Log out of this account", "acc.close": "Close", "acc.max": "You can keep up to 5 accounts on this device.",
-    "acc.adding": "Adding another account. Sign in or sign up with a different email.", "acc.cancel": "Cancel", "acc.createNew": "Create new account",
+    "acc.adding": "Adding another account. Use another email, or the same inbox with a +alias (like name+2@gmail.com).", "acc.cancel": "Cancel", "acc.createNew": "Create new account",
 
     "dash.welcome": "Welcome,", "dash.sub": "Pick what you want to study.",
     "dash.search": "Search by title or subject, e.g. Calculus, Physics, DBMS...",
@@ -32,7 +32,7 @@ const D = {
     "set.noDevices": "No device records yet.", "set.loading": "Loading...",
     "set.notifications": "Notifications", "set.nResults": "Email my test results", "set.nResultsHint": "Send a copy of your score and rank to your email after each test.",
     "set.nNew": "New material alerts", "set.nNewHint": "Show a NEW badge and a banner when new notes, videos or papers are added.",
-    "set.player": "Player settings", "set.speed": "Default speed", "set.quality": "Default video quality", "set.qualityHint": "YouTube may ignore this on some videos or networks.",
+    "set.study": "Study", "set.player": "Player settings", "set.speed": "Default speed", "set.quality": "Default video quality", "set.qualityHint": "YouTube may ignore this on some videos or networks.",
     "set.autoplay": "Autoplay", "set.autoplayHint": "Start videos automatically when you open them.",
     "set.resume": "Resume from last position", "set.resumeHint": "Videos and PDFs reopen where you stopped.",
     "set.download": "Show download button", "set.downloadHint": "In the notes / PDF viewer.",

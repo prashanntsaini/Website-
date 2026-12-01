@@ -75,3 +75,22 @@
 - The video goes directly between phones. On some mobile networks / offices a call cannot connect without a TURN server. If that happens, add one in `site-config.js` as `iceServers` (the same setting 1:1 calls use).
 - If someone closes the tab without pressing Leave, their tile disappears within about 2 minutes.
 - A replied-to message that is older than the loaded 40 says "Tap Load earlier messages" instead of jumping to it.
+
+
+## Settings only (v32): every user-changeable option now lives in Settings
+Nothing new to publish in Firebase (no rule or key changes). Existing keys / IDs are untouched. Upload every file from the zip and refresh twice (`?v=32`).
+
+**Moved into Settings**
+- Settings > Profile: your photo and name now also update your community profile. New "Community profile" box: avatar presets, username, short bio, class / course.
+- Settings > Privacy & cookies: Private profile, Hide my rank, Who can message me (these save as soon as you tap them).
+- Settings > Study (new): daily goal (was "Change goal" on the Dashboard), Rapid Fire sound effects (was a checkbox on the Rapid Fire page), PDF night mode default.
+
+**Removed from other pages**
+- Profile page: the Edit profile pop-up is gone. "Edit profile" (and the first-time "Set up your profile") now opens Settings.
+- Dashboard "Change goal" opens Settings > Study. Rapid Fire has no sound checkbox any more.
+- Settings no longer lists link-only rows (Community and messages, Policies); they are in the menu.
+
+**Left where they are on purpose (they are actions, not settings)**
+- Chat background (shared with the other person, per chat), block / report / delete chat, reels mute button, zoom and the quick night-mode button inside the PDF viewer (it saves the same Settings value).
+
+New files: none. Changed: `settings.html`, `profile.html`, `rapid.html`, `player.html`, `stats.js`, `prefs.js`, `i18n.js` (+ version bump on all pages).

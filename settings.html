@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=31"></script>
+  <script src="clean-url.js?v=34"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Settings | Gyaan Hub</title>
@@ -27,10 +27,10 @@
 <meta name="twitter:title" content="Settings | Gyaan Hub">
 <meta name="twitter:description" content="Manage your Gyaan Hub account, privacy and preferences.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=31">
-<script src="site-config.js?v=31"></script>
-<script src="theme.js?v=31"></script>
-<script src="icons.js?v=31"></script>
+<link rel="stylesheet" href="style.css?v=34">
+<script src="site-config.js?v=34"></script>
+<script src="theme.js?v=34"></script>
+<script src="icons.js?v=34"></script>
 </head>
 <body class="st-page">
 <header class="nav">
@@ -59,9 +59,9 @@
       <section class="st-sec"><h3 data-i18n="set.grpUse">How you use Gyaan Hub</h3><div class="st-list">
         <a class="st-item" href="#appearance" data-q="appearance & language"><span class="st-ic"><span class="vi" data-ic="sparkles"></span></span><span class="t"><span data-i18n="set.appearance">Appearance</span><small id="v-appearance"></small></span><span class="chev"><span class="vi" data-ic="chevron"></span></span></a>
         <a class="st-item" href="#notifications" data-q="notifications"><span class="st-ic"><span class="vi" data-ic="bell"></span></span><span class="t"><span data-i18n="set.notifications">Notifications</span></span><span class="chev"><span class="vi" data-ic="chevron"></span></span></a>
+        <a class="st-item" href="#study" data-q="study daily goal rapid fire sound pdf night mode"><span class="st-ic"><span class="vi" data-ic="target"></span></span><span class="t"><span data-i18n="set.study">Study</span></span><span class="chev"><span class="vi" data-ic="chevron"></span></span></a>
         <a class="st-item" href="#player" data-q="player settings"><span class="st-ic"><span class="vi" data-ic="play"></span></span><span class="t"><span data-i18n="set.player">Player settings</span></span><span class="chev"><span class="vi" data-ic="chevron"></span></span></a>
         <a class="st-item" href="#data" data-q="download & data usage"><span class="st-ic"><span class="vi" data-ic="download"></span></span><span class="t"><span data-i18n="set.data">Download & data usage</span></span><span class="chev"><span class="vi" data-ic="chevron"></span></span></a>
-        <a class="st-item" href="profile.html" data-q="community and messages"><span class="st-ic"><span class="vi" data-ic="users"></span></span><span class="t"><span data-i18n="set.community">Community and messages</span></span><span class="chev"><span class="vi" data-ic="chevron"></span></span></a>
       </div></section>
 
       <section class="st-sec"><h3 data-i18n="set.grpPrivacy">Privacy</h3><div class="st-list">
@@ -95,7 +95,6 @@
             <input type="file" id="av-file" accept="image/*" hidden>
           </div>
           <div class="inline-msg" id="av-msg"></div>
-          <p style="margin-top:10px"><a href="profile.html" style="color:var(--gold2);font-weight:600">👥 Community profile, privacy &amp; messages →</a></p>
         </div>
       </div>
       <div class="set-row"><div class="grow"><b data-i18n="set.email">Email</b><small id="s-email">-</small></div></div>
@@ -105,6 +104,19 @@
       </div>
       <div class="inline-msg" id="name-msg"></div>
       <div class="set-row"><div class="grow"><b data-i18n="set.session">Session</b><small data-i18n="set.sessionHint">Sign out of this device</small></div><button class="btn btn-ghost" id="s-logout" data-i18n="nav.logout">Logout</button></div>
+    </div>
+
+
+    <!-- Community profile (moved here from the Profile page) -->
+    <div class="panel" id="cp-panel">
+      <h2>Community profile</h2>
+      <p class="note">How other students see you on your profile and in chats.</p>
+      <div class="set-row" style="align-items:flex-start"><div class="grow"><b>Avatar</b><small>Or pick a ready-made avatar. Your photo above is used if you upload one.</small><div class="cm-presets" id="cp-pre" style="margin-top:8px"></div></div></div>
+      <div class="set-row" style="align-items:flex-start"><div class="grow"><b>Username</b><small id="cp-user-hint">-</small></div><input class="set-input" id="cp-user" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" style="max-width:220px"></div>
+      <div class="set-row" style="align-items:flex-start"><div class="grow"><b>Short bio</b><small>Max 160 characters.</small></div><textarea class="set-input" id="cp-bio" maxlength="160" rows="2" placeholder="e.g. Class 12, preparing for NEET" style="flex:1 1 240px;min-width:0"></textarea></div>
+      <div class="set-row"><div class="grow"><b>Class / course</b><small>Used for course-wise rank.</small></div><select class="set-input" id="cp-course" style="max-width:220px"></select></div>
+      <div class="acts" style="margin-top:12px"><button class="btn btn-gold btn-sm" id="cp-save" type="button">Save profile</button></div>
+      <div class="inline-msg" id="cp-msg"></div>
     </div>
 
     </div>
@@ -177,6 +189,14 @@
     </div>
 
     </div>
+    <div class="st-view" data-view="study" hidden>
+    <div class="panel">
+      <h2 data-i18n="set.study">Study</h2>
+      <div class="set-row"><div class="grow"><b>Daily goal</b><small>Questions to answer each day. Shown on your Dashboard (saved on this device).</small></div><select class="set-input" id="goal-sel" style="max-width:180px"></select></div>
+      <div class="set-row"><div class="grow"><b>Rapid Fire sound effects</b><small>Beeps for right and wrong answers.</small></div><label class="sw"><input type="checkbox" data-pref="rapidSound"><i></i></label></div>
+      <div class="set-row"><div class="grow"><b>PDF night mode</b><small>Dark pages in the notes / PDF viewer.</small></div><label class="sw"><input type="checkbox" data-pref="pdfNight"><i></i></label></div>
+    </div>
+    </div>
     <div class="st-view" data-view="player" hidden>
     <!-- Player -->
     <div class="panel">
@@ -203,10 +223,18 @@
     </div>
     <div class="st-view" data-view="privacy" hidden>
     <!-- Privacy -->
+    <!-- Profile privacy (moved here from the Profile page) -->
+    <div class="panel" id="pv-panel">
+      <h2>Profile privacy</h2>
+      <div class="set-row"><div class="grow"><b>Private profile</b><small>Others see only your photo and name. People must send a request and you must accept before they can follow you or see your rank and followers.</small></div><label class="sw"><input type="checkbox" id="cp-priv"><i></i></label></div>
+      <div class="set-row"><div class="grow"><b>Hide my rank</b><small>Your rank is shown only to you, and you are not listed on the leaderboard.</small></div><label class="sw"><input type="checkbox" id="cp-hide"><i></i></label></div>
+      <div class="set-row"><div class="grow"><b>Who can message me?</b></div><select class="set-input" id="cp-dm" style="max-width:220px"><option value="followers">Only students I follow</option><option value="all">Everyone</option><option value="none">Nobody</option></select></div>
+      <div class="inline-msg" id="pv-msg"></div>
+    </div>
+
     <div class="panel">
       <h2 data-i18n="set.privacy">Privacy &amp; cookies</h2>
       <div class="set-row"><div class="grow"><b data-i18n="set.withdraw">Withdraw consent</b><small data-i18n="set.withdrawHint">Removes your consent and signs you out. You confirm the Terms and Privacy Policy again when you sign in.</small></div><button class="btn btn-ghost" id="s-reset" data-i18n="set.reset">Withdraw &amp; sign out</button></div>
-      <div class="set-row"><div class="grow"><b data-i18n="set.policies">Policies</b><small><a href="privacy.html" style="color:var(--gold2)" data-i18n="nav.privacy">Privacy Policy</a> · <a href="terms.html" style="color:var(--gold2)" data-i18n="nav.terms">Terms of Use</a></small></div></div>
     </div>
 
     </div>
@@ -247,12 +275,14 @@
 
 <script type="module">
   import { protectPage, logout, friendly, currentUser, isDemo, hasPassword, isGoogleUser, setDisplayName, saveUserDoc,
-           listDevices, sessionReady, removeDevice, logoutOthers, logoutEverywhere, deviceId, changePassword, changeEmail, deleteAccount, exportData, toMs, withdrawConsent } from "./auth.js?v=31";
-  import { getPrefs, savePrefs } from "./prefs.js?v=31";
-  import { t, applyI18n, lang } from "./i18n.js?v=31";
-  import { squareAvatar } from "./media.js?v=31";
-  import * as SUB from "./sub.js?v=31";
-  import { loadSite } from "./auth.js?v=31";
+           listDevices, sessionReady, removeDevice, logoutOthers, logoutEverywhere, deviceId, changePassword, changeEmail, deleteAccount, exportData, toMs, withdrawConsent } from "./auth.js?v=34";
+  import { getPrefs, savePrefs } from "./prefs.js?v=34";
+  import { t, applyI18n, lang } from "./i18n.js?v=34";
+  import { squareAvatar } from "./media.js?v=34";
+  import * as SUB from "./sub.js?v=34";
+  import { loadSite } from "./auth.js?v=34";
+  import * as C from "./community.js?v=34";
+  import { getGoal, setGoal, GOAL_OPTIONS } from "./stats.js?v=34";
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -441,7 +471,7 @@
   /* ---------- Instagram-style navigation: a list of settings, each one opens as its own page ----------
      Pages are real history entries (settings#privacy), so the phone's back button / swipe goes back to the list. */
   document.querySelectorAll("[data-ic]").forEach(el => { el.outerHTML = window.ic(el.dataset.ic); });
-  const PAGES = { account: ["set.profile"], security: ["set.security"], devices: ["set.devices"], appearance: ["set.appearance"], notifications: ["set.notifications"],
+  const PAGES = { account: ["set.profile"], security: ["set.security"], devices: ["set.devices"], appearance: ["set.appearance"], notifications: ["set.notifications"], study: ["set.study"],
                   player: ["set.player"], data: ["set.data"], privacy: ["set.privacy"], subscription: ["set.subTitle"], yourdata: ["set.yourData"], delete: ["set.delete"] };
   const views = [...document.querySelectorAll(".st-view")];
   let inApp = false, curPage = "home";
@@ -484,7 +514,7 @@
     $("st-none").hidden = any;
   });
   $("st-logout").addEventListener("click", logout);
-  $("st-accounts").addEventListener("click", () => import("./accounts-ui.js?v=31").then(m => m.openAccountSheet()));
+  $("st-accounts").addEventListener("click", () => import("./accounts-ui.js?v=34").then(m => m.openAccountSheet()));
 
   /* ---------- page start ---------- */
   $("s-logout").addEventListener("click", logout);
@@ -544,8 +574,83 @@
     try { await SUB.cancelRequest(user.uid); subReq = null; renderSub(); } catch (err) { flash("sub-msg", friendly(err), "err"); }
   });
 
+
+  /* ---------- community profile + privacy (moved here from the Profile page) ---------- */
+  let cProf = null, cStats = {};
+  const cErr = err => (err && err.code ? C.errText(err) : (err && err.message) || "Could not save.");
+  async function loadCommunity() {
+    try {
+      try { await C.ensureMyProfile(user); } catch (e) {}
+      cProf = await C.getProfile(user.uid, true);
+      cStats = (await C.getStats(user.uid)) || {};
+      if (!cProf) throw new Error("no profile");
+      paintCommunity();
+    } catch (e) {
+      flash("cp-msg", "Could not load your community profile. Check your internet and reopen this page.", "err");
+      $("cp-save").disabled = true;
+      ["cp-priv", "cp-hide", "cp-dm"].forEach(i => { $(i).disabled = true; });
+    }
+  }
+  function paintCommunity() {
+    const un = C.unameLeft(cProf);
+    $("cp-user").value = cProf.username || "";
+    $("cp-user").disabled = !un.left;
+    $("cp-user-hint").textContent = un.left ? un.left + " of " + C.UNAME_MAX + " changes left in " + C.UNAME_DAYS + " days." : "Next change on " + new Date(un.nextAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) + ".";
+    $("cp-bio").value = cStats.bio || "";
+    $("cp-course").innerHTML = '<option value="">Not set</option>' + C.COURSES.map(c => `<option ${C.sameCourse(c, cStats.course) ? "selected" : ""}>${c}</option>`).join("");
+    $("cp-priv").checked = !!cProf.isPrivate; $("cp-hide").checked = !!cProf.hideRank; $("cp-dm").value = cProf.dm || "followers";
+    $("cp-pre").querySelectorAll("button").forEach(b => b.classList.toggle("on", cProf.avatar === "preset:" + b.dataset.p));
+  }
+  async function saveCommunity(patch) {
+    const p = { name: cProf.name, avatar: cProf.avatar || "", isPrivate: !!cProf.isPrivate, hideRank: !!cProf.hideRank, dm: cProf.dm || "followers", bio: cStats.bio || "", course: cStats.course || "", ...patch };
+    const st = await C.saveMyProfile(user, p);
+    cProf = (await C.getProfile(user.uid)) || cProf;
+    if (st) cStats = st;
+  }
+  $("cp-pre").innerHTML = C.PRESETS.map(id => `<button type="button" data-p="${id}" aria-label="${id} avatar">${C.avatarHtml({ avatar: "preset:" + id }, "sm")}</button>`).join("");
+  $("cp-pre").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b || !cProf) return;
+    try { await saveCommunity({ avatar: "preset:" + b.dataset.p }); paintCommunity(); flash("cp-msg", "Avatar saved."); } catch (err) { flash("cp-msg", cErr(err), "err"); }
+  });
+  $("cp-save").addEventListener("click", async () => {
+    if (!cProf) return;
+    const b = $("cp-save"); busy(b, true); flash("cp-msg", "Saving...", "");
+    try {
+      const un = $("cp-user").value.trim();
+      if (!$("cp-user").disabled && un !== (cProf.username || "")) cProf = await C.changeUsername(user, un);   // first, so a taken name stops the save
+      await saveCommunity({ bio: $("cp-bio").value.trim(), course: $("cp-course").value });
+      paintCommunity(); flash("cp-msg", "Profile saved.");
+    } catch (err) { flash("cp-msg", cErr(err), "err"); }
+    busy(b, false);
+  });
+  $("cp-user").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); });
+  async function savePrivacy(patch) {
+    if (!cProf) return;
+    try { await saveCommunity(patch); flash("pv-msg", "Saved."); } catch (err) { flash("pv-msg", cErr(err), "err"); paintCommunity(); }
+  }
+  $("cp-priv").addEventListener("change", e => savePrivacy({ isPrivate: e.target.checked }));
+  $("cp-hide").addEventListener("change", e => savePrivacy({ hideRank: e.target.checked }));
+  $("cp-dm").addEventListener("change", e => savePrivacy({ dm: e.target.value }));
+  // keep ONE profile photo + ONE name: changing them above also updates the community profile
+  document.addEventListener("change", async e => {
+    if (!e.target || e.target.id !== "av-file") return;
+    const f = e.target.files && e.target.files[0]; if (!f || !cProf) return;
+    try { const a = await C.photoFromFile(f); await saveCommunity({ avatar: a }); paintCommunity(); } catch (err) {}
+  }, true);
+  $("av-rm").addEventListener("click", async () => { if (!cProf) return; try { await saveCommunity({ avatar: "" }); paintCommunity(); } catch (err) {} });
+  $("name-save").addEventListener("click", async () => {
+    const v = $("name-in").value.trim(); if (v.length < 2 || !cProf) return;
+    try { await saveCommunity({ name: v }); } catch (err) {}
+  });
+
+  /* ---------- study: daily goal ---------- */
+  $("goal-sel").innerHTML = GOAL_OPTIONS.map(g => `<option value="${g}">${g} questions</option>`).join("");
+  $("goal-sel").value = String(getGoal());
+  $("goal-sel").addEventListener("change", e => setGoal(+e.target.value));
+
   protectPage((u, demo) => {
     user = u;
+    if (!demo) loadCommunity();
     $("who").textContent = u.email;
     $("nav-login").style.display = "none";
     $("s-email").textContent = u.email;
@@ -566,6 +671,6 @@
   applyI18n();
   route();
 </script>
-<script type="module" src="layout.js?v=31"></script>
+<script type="module" src="layout.js?v=34"></script>
 </body>
 </html>

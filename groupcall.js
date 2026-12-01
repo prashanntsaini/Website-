@@ -9,9 +9,9 @@
 // Exports:  start(gid, chat, "audio"|"video")   join(gid, chat)   peek(gid)   onInvites(user, rows)   inCall()
 // Needs: HTTPS, the new rules in firestore.rules, microphone / camera permission.
 // Reads are kept low: nothing is polled; the only live listeners are the call's own members + my own signalling inbox.
-import * as A from "./auth.js?v=31";
-import * as C from "./community.js?v=31";
-import { isBusy } from "./calls.js?v=31";
+import * as A from "./auth.js?v=34";
+import * as C from "./community.js?v=34";
+import { isBusy } from "./calls.js?v=34";
 
 const ICE = (window.SITE_CONFIG && window.SITE_CONFIG.iceServers) || [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"] }

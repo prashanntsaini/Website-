@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=31"></script>
+  <script src="clean-url.js?v=34"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sign Up | Gyaan Hub</title>
@@ -27,10 +27,10 @@
 <meta name="twitter:title" content="Sign Up | Gyaan Hub">
 <meta name="twitter:description" content="Create your free Gyaan Hub account for notes, papers and mock tests.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=31">
-<script src="site-config.js?v=31"></script>
-<script src="theme.js?v=31"></script>
-<script src="icons.js?v=31"></script>
+<link rel="stylesheet" href="style.css?v=34">
+<script src="site-config.js?v=34"></script>
+<script src="theme.js?v=34"></script>
+<script src="icons.js?v=34"></script>
 </head>
 <body>
 <div class="auth-wrap">
@@ -38,7 +38,7 @@
     <a href="index.html" class="logo"><i>G</i> Gyaan Hub</a>
     <h1>Create account</h1>
     <p class="sub">It is free. Fill the details below.</p>
-    <div id="add-banner" class="acc-banner" hidden><span data-i18n="acc.adding">Adding another account. Sign in or sign up with a different email.</span> <a href="#" id="add-cancel" data-i18n="acc.cancel">Cancel</a></div>
+    <div id="add-banner" class="acc-banner" hidden><span data-i18n="acc.adding">Adding another account. Use another email, or the same inbox with a +alias (like name+2@gmail.com).</span> <a href="#" id="add-cancel" data-i18n="acc.cancel">Cancel</a></div>
     <div id="msg" class="msg"></div>
     <form id="form">
       <div class="field"><label for="name">Full name</label><input id="name" name="fullname" type="text" placeholder="Your full name" required minlength="2" autocomplete="name"></div>
@@ -68,13 +68,23 @@
   });
 </script>
 <script type="module">
-  import { setupSignup, isAddingAccount, cancelAddAccount } from "./auth.js?v=31";
+  import { setupSignup, isAddingAccount, cancelAddAccount, getAccounts } from "./auth.js?v=34";
   setupSignup();
   if (isAddingAccount()) {
     document.getElementById("add-banner").hidden = false;
+    // one-tap suggestion: same inbox, next free +alias (Gmail and several other providers deliver it to the same mailbox)
+    const first = (getAccounts()[0] || {}).email || "", at = first.lastIndexOf("@");
+    if (at > 0) {
+      const base = first.slice(0, at).split("+")[0], dom = first.slice(at), used = getAccounts().map(a => (a.email || "").toLowerCase());
+      let n = 2; while (used.includes((base + "+" + n + dom).toLowerCase())) n++;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "acc-alias"; b.textContent = "Use " + base + "+" + n + dom;
+      b.onclick = () => { const e = document.getElementById("email"); e.value = base + "+" + n + dom; e.focus(); };
+      document.getElementById("email").insertAdjacentElement("afterend", b);
+    }
     document.getElementById("add-cancel").addEventListener("click", e => { e.preventDefault(); cancelAddAccount(); });
   }
 </script>
-<script type="module" src="layout.js?v=31"></script>
+<script type="module" src="layout.js?v=34"></script>
 </body>
 </html>
