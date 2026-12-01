@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=34"></script>
+  <script src="clean-url.js?v=36"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Messages | Gyaan Hub</title>
@@ -32,15 +32,15 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=34">
-<link rel="modulepreload" href="community.js?v=34">
-<link rel="modulepreload" href="media.js?v=34">
-<link rel="modulepreload" href="files.js?v=34">
-<link rel="modulepreload" href="player-utils.js?v=34">
-<link rel="stylesheet" href="style.css?v=34">
-<script src="site-config.js?v=34"></script>
-<script src="theme.js?v=34"></script>
-<script src="icons.js?v=34"></script>
+<link rel="modulepreload" href="auth.js?v=36">
+<link rel="modulepreload" href="community.js?v=36">
+<link rel="modulepreload" href="media.js?v=36">
+<link rel="modulepreload" href="files.js?v=36">
+<link rel="modulepreload" href="player-utils.js?v=36">
+<link rel="stylesheet" href="style.css?v=36">
+<script src="site-config.js?v=36"></script>
+<script src="theme.js?v=36"></script>
+<script src="icons.js?v=36"></script>
 </head>
 <body class="msg-page">
 <header class="nav">
@@ -68,18 +68,18 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=34";
-  import * as C from "./community.js?v=34";
-  import { initLightbox } from "./media.js?v=34";
-  import * as CALL from "./calls.js?v=34";
-  import * as GC from "./groupcall.js?v=34";
-  import * as PR from "./presence.js?v=34";
-  import * as UP from "./uploads.js?v=34";
+  import { protectPage } from "./auth.js?v=36";
+  import * as C from "./community.js?v=36";
+  import { initLightbox } from "./media.js?v=36";
+  import * as CALL from "./calls.js?v=36";
+  import * as GC from "./groupcall.js?v=36";
+  import * as PR from "./presence.js?v=36";
+  import * as UP from "./uploads.js?v=36";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
   const profCache = {};
-  let me, myProf, chats = [], cur = null /* {uid, prof, cid, group?, chat?} */, unsub = null, unsubG = null, msgs = [], lastSend = 0, pendFile = null, sending = false, replyTo = null, hidden = {}, gInfoPaint = null, lastTap = { id: "", t: 0 };
+  let me, myProf, chats = [], cur = null /* {uid, prof, cid, group?, chat?} */, unsub = null, unsubG = null, msgs = [], lastSend = 0, pendFile = null, pendAll = [], sending = false, replyTo = null, hidden = {}, gInfoPaint = null, lastTap = { id: "", t: 0 };
   const attCache = {};      // message id -> attachment html (so a re-render does not reload the file)
   initLightbox();
   $("newchat").innerHTML = ic("pencil");
@@ -238,8 +238,8 @@
           <button class="ig-cam" id="cam" type="button" aria-label="Take a photo">${ic("camera")}</button>
           <textarea id="txt" maxlength="1000" placeholder="Message..." rows="1" enterkeyhint="send"></textarea>
           <span class="ig-tools"><button class="ig-ico ig-gif" id="gif" type="button" aria-label="Send a GIF">GIF</button><button class="ig-ico" id="gal" type="button" aria-label="Photo or video">${ic("image")}</button><button class="ig-ico" id="attach" type="button" aria-label="Send a PDF, APK or any file">${ic("paperclip")}</button></span>
-          <button class="ig-send" id="send" type="button">Send</button>
-          <input type="file" id="file" hidden><input type="file" id="file-gal" accept="image/*,video/*" hidden><input type="file" id="file-cam" accept="image/*" capture="environment" hidden>
+          <button class="ig-send" id="send" type="button" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11.5L12 5.5l6 6"/><path d="M8 20h8" opacity=".45"/></svg></button>
+          <input type="file" id="file" hidden><input type="file" id="file-gal" accept="image/*,video/*" multiple hidden><input type="file" id="file-cam" accept="image/*" capture="environment" hidden>
         </div>`
                : `<div class="cm-compose"><div class="cm-msg" style="margin:0;flex:1;text-align:center">${esc(can.why || "You cannot message this student.")}</div></div>`}`;
     $("back").addEventListener("click", closeConv);
@@ -289,12 +289,12 @@
       $("gal").addEventListener("click", () => $("file-gal").click());
       $("cam").addEventListener("click", () => $("file-cam").click());
       $("gif").addEventListener("click", openGif);
-      ["file", "file-gal", "file-cam"].forEach(id => $(id).addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) setPending(f); }));
+      ["file", "file-gal", "file-cam"].forEach(id => $(id).addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) setPendingMany(fs); }));
       $("txt").addEventListener("input", syncCompose);
       $("txt").addEventListener("focus", () => setTimeout(() => { const b = $("msgs"); if (b) b.scrollTop = b.scrollHeight; }, 250));
       $("txt").addEventListener("paste", e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])][0]; if (f) { e.preventDefault(); setPending(f); } });
     }
-    pendFile = null; syncCompose(); UP.refresh(); if (UP.forChat(cur.cid).length) paintMsgs();
+    pendFile = null; pendAll = []; syncCompose(); UP.refresh(); if (UP.forChat(cur.cid).length) paintMsgs();
     if (exists) watch();
     loadList();
   }
@@ -369,18 +369,64 @@
     clearReply();
   }
 
-  function setPending(f) {
-    if (f.size > F.MAX_STORAGE_MB * 1048576) return C.toast("This file is too big. The limit is " + F.MAX_STORAGE_MB + " MB.", 5000);
-    pendFile = f; renderPend(); $("txt").placeholder = "Add a caption (optional)..."; $("txt").focus();
+  function setPendingMany(fs) {
+    const big = fs.filter(f => f.size > F.MAX_STORAGE_MB * 1048576);
+    if (big.length) C.toast(big.length + " file(s) are too big. The limit is " + F.MAX_STORAGE_MB + " MB.", 5000);
+    pendAll = [...pendAll, ...fs.filter(f => f.size <= F.MAX_STORAGE_MB * 1048576)].slice(0, 10);
+    pendFile = pendAll[0] || null; renderPend(); if (pendFile) { $("txt").placeholder = "Add a caption (optional)..."; $("txt").focus(); }
   }
+  const setPending = f => setPendingMany([f]);
+  const urls = new Map();
+  const thumbUrl = f => { if (!urls.has(f)) urls.set(f, URL.createObjectURL(f)); return urls.get(f); };
   function renderPend() {
     const el = $("pend"); if (!el) return;
-    if (!pendFile) { el.hidden = true; el.innerHTML = ""; $("txt").placeholder = "Message..."; syncCompose(); return; }
-    const k = F.kindOf(pendFile);
+    pendFile = pendAll[0] || null;
+    if (!pendAll.length) { el.hidden = true; el.innerHTML = ""; $("txt").placeholder = "Message..."; syncCompose(); return; }
     el.hidden = false;
-    el.innerHTML = `<div class="cm-pchip">${ic(k === "image" ? "image" : k === "video" ? "film" : "file")}<span class="grow"><b data-keep>${esc(pendFile.name)}</b><small>${F.fmtSize(pendFile.size)}<span id="pp"></span></small></span><button class="cm-x2" id="pclear" type="button" aria-label="Remove file">✕</button></div><div class="cm-pbar" id="pbar" hidden><i></i></div>`;
-    $("pclear").addEventListener("click", () => { if (!sending) { pendFile = null; renderPend(); } });
+    el.innerHTML = `<div class="px-strip">${pendAll.map((f, n) => { const k = F.kindOf(f);
+      return `<div class="px-it">${k === "image" ? `<img src="${thumbUrl(f)}" alt="">` : k === "video" ? `<video src="${thumbUrl(f)}#t=0.1" muted playsinline preload="metadata"></video>` : `<span class="px-f">${ic("file")}</span>`}
+        <button type="button" class="px-x" data-x="${n}" aria-label="Remove">✕</button>${k === "image" ? `<button type="button" class="px-e" data-e="${n}" aria-label="Edit photo">${ic("pencil")}</button>` : ""}</div>`; }).join("")}
+      ${pendAll.length < 10 ? `<button type="button" class="px-add" id="px-add" aria-label="Add more">+</button>` : ""}</div>
+      <div class="cm-pbar" id="pbar" hidden><i></i></div><span id="pp"></span>`;
+    el.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { if (!sending) { pendAll.splice(+b.dataset.x, 1); renderPend(); } });
+    el.querySelectorAll("[data-e]").forEach(b => b.onclick = async () => { const n = +b.dataset.e, nf = await editPhoto(pendAll[n]); if (nf) { pendAll[n] = nf; renderPend(); } });
+    const add = $("px-add"); if (add) add.onclick = () => $("file-gal").click();
     syncCompose();
+  }
+  /* photo editor: rotate, flip, crop, brightness (runs on the phone; nothing is uploaded until Send) */
+  function editPhoto(file) {
+    return new Promise(done => {
+      const img = new Image(); img.onload = () => {
+        let rot = 0, flip = false, ratio = 0, bright = 100, fx = 0;
+        const FX = [["Original", ""], ["Sunny", "sepia(.25) saturate(1.5) contrast(1.05) brightness(1.06)"], ["Mist", "contrast(.88) brightness(1.1) saturate(.85)"], ["Dusk", "sepia(.3) hue-rotate(-18deg) saturate(1.3) contrast(1.05)"], ["Pop", "saturate(1.9) contrast(1.15)"], ["Frost", "hue-rotate(12deg) saturate(.9) brightness(1.08) contrast(1.05)"], ["Film", "sepia(.4) contrast(1.2) brightness(.95) saturate(.9)"], ["Moss", "hue-rotate(-28deg) saturate(1.25) contrast(1.05)"], ["Ink", "grayscale(1) contrast(1.3)"], ["Fade", "grayscale(.5) contrast(.85) brightness(1.12)"], ["Noir", "grayscale(1) contrast(1.6) brightness(.85)"]];
+        const ov = document.createElement("div"); ov.className = "px-ed";
+        ov.innerHTML = `<canvas></canvas><div class="px-bar"><div class="px-row"><button data-a="l">⟲</button><button data-a="r">⟳</button><button data-a="f">⇋</button><button data-r="0">Free</button><button data-r="1">1:1</button><button data-r="0.8">4:5</button><button data-r="0.5625">9:16</button></div>
+          <div class="px-fx">${FX.map((x, n) => `<button type="button" data-fx="${n}" class="${n ? "" : "on"}"><canvas width="64" height="64"></canvas><span>${x[0]}</span></button>`).join("")}</div>
+          <label class="px-row">☀ <input type="range" min="60" max="150" value="100"></label><div class="px-row"><button data-a="x">Cancel</button><button data-a="ok" class="px-ok">Done</button></div></div>`;
+        document.body.appendChild(ov);
+        const cv = ov.querySelector("canvas"), ctx = cv.getContext("2d");
+        const draw = (w, out) => {
+          const sw = rot % 2 ? img.height : img.width, sh = rot % 2 ? img.width : img.height;
+          let cw = sw, ch = sh; if (ratio) { if (sw / sh > ratio) cw = sh * ratio; else ch = sw / ratio; }
+          const sc = Math.min(1, w / cw); cv.width = Math.round(cw * sc); cv.height = Math.round(ch * sc);
+          ctx.filter = `brightness(${bright}%) ${FX[fx][1]}`; ctx.save(); ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate(rot * Math.PI / 2); ctx.scale((flip ? -1 : 1) * sc, sc);
+          ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore();
+        };
+        const show = () => draw(Math.min(innerWidth, 900)); show();
+        ov.querySelectorAll(".px-fx canvas").forEach((c, n) => {      // small previews of every look
+          const s = Math.min(img.width, img.height), x = c.getContext("2d"); x.filter = FX[n][1] || "none";
+          x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 64, 64);
+        });
+        ov.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+          if (b.dataset.fx !== undefined) { fx = +b.dataset.fx; ov.querySelectorAll(".px-fx button").forEach(x => x.classList.toggle("on", x === b)); show(); return; }
+          if (b.dataset.r !== undefined) ratio = +b.dataset.r;
+          const a = b.dataset.a; if (a === "l") rot = (rot + 3) % 4; if (a === "r") rot = (rot + 1) % 4; if (a === "f") flip = !flip;
+          if (a === "x") { ov.remove(); done(null); return; }
+          if (a === "ok") { draw(2000); cv.toBlob(bl => { ov.remove(); done(bl ? new File([bl], file.name.replace(/\.\w+$/, "") + "-edited.jpg", { type: "image/jpeg" }) : null); }, "image/jpeg", .9); return; }
+          show(); };
+        ov.querySelector("input").oninput = e => { bright = +e.target.value; show(); };
+      }; img.onerror = () => { C.toast("This photo cannot be edited.", 3000); done(null); }; img.src = thumbUrl(file);
+    });
   }
   function setProgress(p) {
     const bar = $("pbar"); if (!bar) return;
@@ -503,7 +549,8 @@
     if ((!text && !pendFile) || sending || Date.now() - lastSend < 800) return;
     if (pendFile) {                                   // file: goes up in the background, the composer is free again at once
       lastSend = Date.now(); sendFileBg(text);
-      ta.value = ""; pendFile = null; renderPend(); syncCompose();
+      pendAll.slice(1).forEach(f => UP.enqueue({ type: "chat", data: { cid: cur.cid, other: cur.group ? "" : cur.uid, gid: cur.group ? cur.cid : "", text: "" }, file: f }).then(() => { if (cur) paintMsgs(); }));
+      pendAll = []; ta.value = ""; pendFile = null; renderPend(); syncCompose();
       return;
     }
     lastSend = Date.now(); sending = true;
@@ -1036,7 +1083,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=34").then(m => {
+    import("./accounts-ui.js?v=36").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -1051,6 +1098,6 @@
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=34"></script>
+<script type="module" src="layout.js?v=36"></script>
 </body>
 </html>

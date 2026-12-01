@@ -6,8 +6,8 @@
 //  2) Firestore chunks  (automatic fallback if Storage is not available): the file is cut into ~600 KB pieces and saved
 //     as database documents. Works on the free plan, but only for files up to MAX_FALLBACK_MB.
 // The same Firebase project / keys as the rest of the site are used. Nothing new to configure in the code.
-import { getFbApp, fsSetPath, fsGetPath, fsDeletePath, currentUser } from "./auth.js?v=34";
-import { compressImage } from "./media.js?v=34";
+import { getFbApp, fsSetPath, fsGetPath, fsDeletePath, currentUser } from "./auth.js?v=36";
+import { compressImage } from "./media.js?v=36";
 
 export const MAX_STORAGE_MB = 50;      // per file, when Firebase Storage works
 export const MAX_FALLBACK_MB = 10;     // per file, when files are saved in the database
@@ -85,7 +85,7 @@ async function toStorage(p, scope, onProgress, signal) {
   const st = m.getStorage(getFbApp());
   st.maxUploadRetryTime = 20000; st.maxOperationRetryTime = 20000;
   const fid = rid(), path = storagePath(scope, fid, p.name), r = m.ref(st, path);
-  const task = m.uploadBytesResumable(r, p.blob, { contentType: p.mime, customMetadata: { by: u ? u.uid : "" } });
+  const task = m.uploadBytesResumable(r, p.blob, { contentType: p.mime, cacheControl: "public,max-age=31536000,immutable", customMetadata: { by: u ? u.uid : "" } });
   if (signal) { if (signal.aborted) task.cancel(); else signal.addEventListener("abort", () => { try { task.cancel(); } catch (e) {} }, { once: true }); }
   await new Promise((res, rej) => {
     let last = -1, stall;
