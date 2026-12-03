@@ -43,7 +43,7 @@
 </main>
 <noscript><p style="text-align:center;padding:24px">Something went wrong. Please <a href="/">go back to the home page</a>.</p></noscript>
 <script type="module">
-  import { renderError } from "./error-view.js?v=36";
+  import { renderError } from "./error-view.js?v=37";
   const q = new URLSearchParams(location.search);
   const meta = document.querySelector('meta[name="error-code"]');
   const code = (q.get("code") || (meta && meta.content) || "").replace(/[^\w-]/g, "").slice(0, 12);

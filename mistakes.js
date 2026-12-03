@@ -1,6 +1,6 @@
 /* Mistake Cards: wrong test questions come back after 1, 3 and 7 days. Saved on this device (localStorage). */
-import { imgHtml, hydrate } from "./media.js?v=36";
-import { logAnswer } from "./stats.js?v=36";
+import { imgHtml, hydrate } from "./media.js?v=37";
+import { logAnswer } from "./stats.js?v=37";
 const KEY = "gyaan_mistakes_v1", MKEY = "gyaan_mistakes_mastered", GAPS = [1, 3, 7], DAY = 864e5, EVERY = 10;
 /* one-time move of data saved under the old key names */
 try { [["gyaan_galti_v1", KEY], ["gyaan_galti_mastered", MKEY]].forEach(([o, n]) => { const v = localStorage.getItem(o); if (v !== null) { if (localStorage.getItem(n) === null) localStorage.setItem(n, v); localStorage.removeItem(o); } }); } catch (e) {}

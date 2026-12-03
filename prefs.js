@@ -14,8 +14,21 @@ export const DEFAULTS = {
   rapidSound: true,       // Rapid Fire sound effects
   pdfNight: false,        // night (inverted) mode in the PDF viewer
   showActive: true,       // show my "Active now" status (and see other people's)
+  palette: "default",     // default | rose | orchid | mint | ocean | cocoa
+  tabs: ["index.html", "dashboard.html", "reels.html", "messages.html", "profile.html"],
+  tabStyle: "float",      // float (iPhone / Instagram) | dock
+  tabLabels: false,       // Instagram shows icons only
   _ts: 0
 };
+export const TAB_CATALOG = {   // href: [icon, label, i18n key]
+  "index.html": ["home", "Home", "nav.home"], "dashboard.html": ["library", "Library", "nav.dashboard"],
+  "reels.html": ["film", "Reels", "nav.reels"], "messages.html": ["chat", "Messages", "nav.messages"],
+  "profile.html": ["user", "Profile", "nav.profile"], "explore.html": ["search", "Explore"],
+  "community.html": ["users", "Community"], "tests.html": ["target", "Tests"],
+  "rapid.html": ["bolt", "Rapid Fire"], "mistakes.html": ["book", "Mistakes"], "settings.html": ["gear", "Settings"]
+};
+export const PALETTES = { default: ["Classic", "#5a4bda", "#9d93ff"], rose: ["Rose", "#A5143C", "#F8B3C4"], orchid: ["Orchid", "#7D4A78", "#F2E4F3"],
+  mint: ["Mint", "#14A085", "#B5F5DB"], ocean: ["Ocean", "#1857D6", "#93C5FD"], cocoa: ["Cocoa", "#72422A", "#D6B89A"] };
 
 export function getPrefs() {
   let p = {};

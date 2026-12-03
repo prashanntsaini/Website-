@@ -1,5 +1,5 @@
 // Gyaan Hub - English UI text. Add more keys here; use data-i18n="key" in HTML or t("key") in JS.
-import { getPrefs } from "./prefs.js?v=36";
+import { getPrefs } from "./prefs.js?v=37";
 
 const D = {
   en: {

@@ -11,6 +11,7 @@
     var light = th === "light" || (th === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
     de.classList.toggle("light", !!light);
     de.setAttribute("data-theme", light ? "light" : "dark");
+    if (prefs.palette && prefs.palette !== "default") de.setAttribute("data-palette", prefs.palette); else de.removeAttribute("data-palette");
     if (prefs.lang) de.lang = prefs.lang;
   }
   paint();

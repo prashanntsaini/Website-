@@ -1,6 +1,6 @@
 // Gyaan Hub - shared layout: left slide-out menu + consent guard + site name + preference sync
-import { getPrefs, savePrefs, mergeRemote } from "./prefs.js?v=36";
-import { t, applyI18n } from "./i18n.js?v=36";
+import { getPrefs, savePrefs, mergeRemote, TAB_CATALOG } from "./prefs.js?v=37";
+import { t, applyI18n } from "./i18n.js?v=37";
 let page = location.pathname.split("/").pop() || "index.html";
 if (!/\.html?$/i.test(page)) page += ".html";          // clean URLs: /messages -> messages.html
 const linkSel = h => `a[href="${h}"], a[href="${h.replace(/\.html$/, "")}"]`;
@@ -87,9 +87,9 @@ function buildMenu() {
     box.innerHTML = `<div class="who-row">${avatarHtml(u)}<div class="who">${t("nav.signedAs")}<br><b>${esc(u.displayName || u.email || "")}</b><small>${esc(u.displayName ? (u.email || "") : "")}</small></div></div>${a.isDemo() ? "" : switchBtn(a)}<button class="btn btn-ghost btn-block" id="drawer-logout">${t("nav.logout")}</button>`;
     box.querySelector("#drawer-logout").addEventListener("click", a.logout);
     const sw = box.querySelector("#drawer-switch");
-    if (sw) sw.addEventListener("click", () => import("./accounts-ui.js?v=36").then(m => m.openAccountSheet()));
+    if (sw) sw.addEventListener("click", () => import("./accounts-ui.js?v=37").then(m => m.openAccountSheet()));
   };
-  import("./auth.js?v=36").then(a => a.onUser(u => {
+  import("./auth.js?v=37").then(a => a.onUser(u => {
     if (!u) return signedOut();
     paintUser(u, a);
     window.addEventListener("avatar-changed", () => paintUser(u, a));
@@ -103,7 +103,7 @@ function buildMenu() {
       });
       let tm; window.addEventListener("prefs-saved", e => { clearTimeout(tm); tm = setTimeout(() => a.savePrefsUp(e.detail).catch(() => {}), 800); });
     }
-    if (!a.isDemo()) import("./community.js?v=36").then(async c => {
+    if (!a.isDemo()) import("./community.js?v=37").then(async c => {
       const [unread, reqs] = await Promise.all([c.unreadCount(u.uid), a.fsWhere("follows", [["target", "==", u.uid], ["status", "==", "pending"]]).then(r => r.length).catch(() => 0)]);
       const badge = (href, n) => { const el = n && drawer.querySelector(".drawer-nav " + linkSel(href).replace(", a[", ", .drawer-nav a[")); if (el && !el.querySelector(".nav-badge")) el.insertAdjacentHTML("beforeend", `<i class="nav-badge">${n > 9 ? "9+" : n}</i>`); };
       badge("messages.html", unread); badge("profile.html", reqs);
@@ -111,11 +111,11 @@ function buildMenu() {
       tb("messages.html", unread);
     }).catch(() => {});
     // "Active now" status
-    if (!a.isDemo()) import("./presence.js?v=36").then(m => m.init(u)).catch(() => {});
+    if (!a.isDemo()) import("./presence.js?v=37").then(m => m.init(u)).catch(() => {});
     // incoming voice / video calls ring on every page
-    if (!a.isDemo()) import("./calls.js?v=36").then(m => m.initCalls(u)).catch(() => {});
+    if (!a.isDemo()) import("./calls.js?v=37").then(m => m.initCalls(u)).catch(() => {});
     // uploads that were left behind by the previous page (photo / video / file being sent) continue here, like in Instagram
-    if (!a.isDemo()) import("./uploads.js?v=36").then(m => m.resume(u.uid)).catch(() => {});
+    if (!a.isDemo()) import("./uploads.js?v=37").then(m => m.resume(u.uid)).catch(() => {});
     a.checkAdmin(u).then(ok => {
       const s = drawer.querySelector(linkSel("settings.html"));
       if (ok && s && !drawer.querySelector(linkSel("admin.html"))) s.insertAdjacentHTML("afterend", `<a href="admin.html" class="${page === "admin.html" ? "active" : ""}"><span>${window.ic("tools")}</span><em data-i18n="nav.admin">${t("nav.admin")}</em></a><a href="moderation.html" class="${page === "moderation.html" ? "active" : ""}"><span>${window.ic("flag")}</span><em>Community reports</em></a>`);
@@ -125,15 +125,19 @@ function buildMenu() {
 
 /* ---------- Bottom tab bar (phones): floating pill with a sliding highlight ----------
    Tap a tab, or press and drag along the bar: the highlight follows your finger and the page opens on release. */
+const getPrefsDefault = () => ["index.html", "dashboard.html", "reels.html", "messages.html", "profile.html"];
 function buildTabBar() {
   const skip = ["reels.html", "login.html", "signup.html", "verify.html", "player.html", "privacy.html", "terms.html"];
   if (skip.includes(page) || !document.querySelector(".nav")) return;
-  const tabs = [["index.html", "home", "nav.home"], ["dashboard.html", "library", "nav.dashboard"], ["reels.html", "film", "nav.reels"], ["messages.html", "chat", "nav.messages"], ["profile.html", "user", "nav.profile"]];
+  document.querySelectorAll("nav.tabbar").forEach(n => n.remove());
+  const P = getPrefs(), want = (P.tabs || []).filter(h => TAB_CATALOG[h]).slice(0, 5);
+  const tabs = (want.length >= 3 ? want : getPrefsDefault()).map(h => [h, TAB_CATALOG[h][0], TAB_CATALOG[h][2] || "", TAB_CATALOG[h][1]]);
   const cur = tabs.findIndex(x => x[0] === page);
   const bar = document.createElement("nav");
-  bar.className = "tabbar" + (cur < 0 ? " no-active" : "");
+  bar.className = "tabbar" + (cur < 0 ? " no-active" : "") + (P.tabStyle === "dock" ? " tb-docked" : "") + (P.tabLabels ? "" : " tb-nolabel");
+  bar.style.setProperty("--n", tabs.length);
   bar.setAttribute("aria-label", "Quick navigation");
-  bar.innerHTML = '<i class="tb-pill" aria-hidden="true"></i>' + tabs.map(([h, i, k]) => `<a href="${h}" class="${h === page ? "active" : ""}"><span>${window.ic ? window.ic(i) : ""}</span><em data-i18n="${k}">${t(k)}</em></a>`).join("");
+  bar.innerHTML = '<i class="tb-pill" aria-hidden="true"></i>' + tabs.map(([h, i, k, l]) => `<a href="${h}" class="${h === page ? "active" : ""}" aria-label="${l}"><span>${window.ic ? window.ic(i) : ""}</span><em${k ? ` data-i18n="${k}"` : ""}>${k ? t(k) : l}</em></a>`).join("");
   document.body.appendChild(bar);
   document.body.classList.add("has-tabbar");
 
@@ -175,19 +179,22 @@ function buildTabBar() {
     if (swallow) { e.preventDefault(); e.stopPropagation(); return; }
     const a = e.target.closest("a"); if (!a) return;
     const n = links.indexOf(a);
+    if (n === cur && n >= 0) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (n >= 0 && n !== cur) { bar.classList.remove("no-active"); bar.style.setProperty("--i", n); links.forEach((l, k) => l.classList.toggle("active", k === n)); }
   }, true);
 }
 
 buildMenu();
 buildTabBar();
+let tbSig = JSON.stringify([getPrefs().tabs, getPrefs().tabStyle, getPrefs().tabLabels]);
+window.addEventListener("prefs-changed", () => { const n = JSON.stringify([getPrefs().tabs, getPrefs().tabStyle, getPrefs().tabLabels]); if (n !== tbSig) { tbSig = n; buildTabBar(); } });
 applyI18n();
 window.addEventListener("prefs-changed", () => {
   const d = document.querySelector(".drawer");
   if (d) d.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
 });
 // site name / logo / contact: cached copy is applied by theme.js at once, the fresh copy is fetched here
-import("./auth.js?v=36").then(async a => {
+import("./auth.js?v=37").then(async a => {
   const site = await a.loadSite();
   if (!site) return;
   const fresh = { name: site.name || "", logo: site.logo || "", contact: site.contact || "" };
@@ -205,7 +212,7 @@ if (toc) document.querySelectorAll(".doc-body h2").forEach((h, i) => {
 // Signed in but the Terms of Use / Privacy Policy are not confirmed yet: finish that step first.
 // (Public visitors see no popup; the Terms and Privacy pages stay readable.)
 if (!onLegalPage && !onAuthPage) {
-  import("./auth.js?v=36").then(a => a.onUser(async u => {
+  import("./auth.js?v=37").then(a => a.onUser(async u => {
     if (u && a.isVerified(u) && !(await a.consentOk(u))) location.href = "verify.html";
   })).catch(() => {});
 }

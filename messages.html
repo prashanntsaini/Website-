@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=36"></script>
+  <script src="clean-url.js?v=37"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Messages | Gyaan Hub</title>
@@ -32,15 +32,15 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=36">
-<link rel="modulepreload" href="community.js?v=36">
-<link rel="modulepreload" href="media.js?v=36">
-<link rel="modulepreload" href="files.js?v=36">
-<link rel="modulepreload" href="player-utils.js?v=36">
-<link rel="stylesheet" href="style.css?v=36">
-<script src="site-config.js?v=36"></script>
-<script src="theme.js?v=36"></script>
-<script src="icons.js?v=36"></script>
+<link rel="modulepreload" href="auth.js?v=37">
+<link rel="modulepreload" href="community.js?v=37">
+<link rel="modulepreload" href="media.js?v=37">
+<link rel="modulepreload" href="files.js?v=37">
+<link rel="modulepreload" href="player-utils.js?v=37">
+<link rel="stylesheet" href="style.css?v=37">
+<script src="site-config.js?v=37"></script>
+<script src="theme.js?v=37"></script>
+<script src="icons.js?v=37"></script>
 <link rel="stylesheet" href="chat-ui.css?v=1">
 </head>
 <body class="msg-page">
@@ -69,13 +69,13 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=36";
-  import * as C from "./community.js?v=36";
-  import { initLightbox } from "./media.js?v=36";
-  import * as CALL from "./calls.js?v=36";
-  import * as GC from "./groupcall.js?v=36";
-  import * as PR from "./presence.js?v=36";
-  import * as UP from "./uploads.js?v=36";
+  import { protectPage } from "./auth.js?v=37";
+  import * as C from "./community.js?v=37";
+  import { initLightbox } from "./media.js?v=37";
+  import * as CALL from "./calls.js?v=37";
+  import * as GC from "./groupcall.js?v=37";
+  import * as PR from "./presence.js?v=37";
+  import * as UP from "./uploads.js?v=37";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
@@ -1108,7 +1108,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=36").then(m => {
+    import("./accounts-ui.js?v=37").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -1123,6 +1123,6 @@
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=36"></script>
+<script type="module" src="layout.js?v=37"></script>
 </body>
 </html>
