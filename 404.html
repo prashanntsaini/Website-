@@ -2,73 +2,108 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="error-code" content="404">
 <base href="/">
-<title>Something went wrong | Gyaan Hub</title>
+<title>This page sank | Gyaan Hub</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
-<meta name="theme-color" content="#5a4bda">
+<meta name="theme-color" content="#090b13">
 <style>
   /* Self-contained on purpose: this page must still work when the rest of the site does not. */
-  :root{--bg:#f4f5fb;--card:#fff;--border:#e2e5f1;--text:#1b1f36;--muted:#5d6584;--accent:#5a4bda;--accent-d:#4a3cc4;--yellow:#ffc233}
-  :root[data-theme=dark]{--bg:#12131c;--card:#1b1e2d;--border:#2b2f45;--text:#eceefa;--muted:#a3a9c6}
   *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%}
-  body{min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);
-    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',Arial,sans-serif}
-  main{width:100%;padding:24px 16px}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:24px;max-width:480px;margin:0 auto;padding:12px 8px 20px;box-shadow:0 6px 30px rgba(40,45,110,.08)}
-  .more{max-width:440px;margin:4px auto 0;padding:0 20px;text-align:left}
-  .more summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;list-style:none;text-align:center;padding:8px}
-  .more summary::-webkit-details-marker{display:none}
-  .more summary:hover{color:var(--accent)}
-  .more pre{margin:8px 0 10px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);color:var(--muted);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
-  .more button{display:block;margin:0 auto;border:0;background:none;color:var(--accent);font:600 13px system-ui;cursor:pointer}
-  .status{max-width:480px;margin:14px auto 0;text-align:center;font-size:13px;color:var(--muted);min-height:1.2em}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;overflow:hidden;background:#090b13;color:#fff;
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{height:100vh;height:100dvh}
+  #sea{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #sea:active{cursor:grabbing}
+  .hero{position:relative;z-index:2;text-align:center;padding:max(18px,env(safe-area-inset-top)) 20px 0;pointer-events:none}
+  .hero a,.hero button{pointer-events:auto}
+  .brand{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.02em;color:#fff;text-decoration:none}
+  .brand i{width:9px;height:9px;border-radius:50%;background:#ffc233;box-shadow:0 0 0 3px rgba(255,194,51,.25)}
+  h1{margin:12px 0 8px;font-size:clamp(28px,6.4vw,54px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
+  .sub{max-width:44ch;margin:0 auto 14px;font-size:clamp(14px,2.3vw,17px);line-height:1.5;color:rgba(255,255,255,.72)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding-bottom:4px}
+  .glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(32,44,66,.82)}}
+  .btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;color:#fff;font:600 15px/1 inherit;text-decoration:none;cursor:pointer;transition:transform .15s,background .15s}
+  .btn:hover{background:rgba(255,255,255,.2)}
+  .btn:active{transform:scale(.97)}
+  .btn.pri{background:#5a4bda;border-color:#7a6ef0;box-shadow:0 6px 20px rgba(90,75,218,.45)}
+  .btn.pri:hover{background:#6b5ce8}
+  .btn:focus-visible,.tech summary:focus-visible{outline:3px solid rgba(160,150,255,.8);outline-offset:2px}
+  .fab{position:fixed;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));min-height:40px;padding:0 16px;font-size:13px}
+  .tech{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));border-radius:20px}
+  .tech summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:40px;padding:0 16px;font-size:13px;font-weight:600;border-radius:20px}
+  .tech summary::-webkit-details-marker{display:none}
+  .tech .panel{position:absolute;left:0;bottom:calc(100% + 8px);width:min(88vw,380px);max-height:42vh;overflow:auto;padding:12px;border-radius:16px;background:rgba(12,18,32,.92);border:1px solid rgba(255,255,255,.2)}
+  .tech pre{margin:0 0 8px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:rgba(255,255,255,.75)}
+  .tech button{border:0;background:none;color:#b3abff;font:600 13px system-ui;cursor:pointer;padding:6px 0}
+  .status{position:fixed;z-index:3;left:0;right:0;bottom:max(62px,calc(env(safe-area-inset-bottom) + 52px));text-align:center;font-size:13px;color:rgba(255,255,255,.85);pointer-events:none}
+  .nojs{position:relative;z-index:2;padding:24px;text-align:center}.nojs a{color:#b3abff}
+  @media (max-height:430px){.brand{display:none}h1{margin-top:6px;font-size:26px}.sub{margin-bottom:8px}}
 </style>
-<script>
-  (function(){try{var p=JSON.parse(localStorage.getItem("gyaan_prefs")||"null")||{},t=p.theme||"light";
-    var dark=t==="dark"||(t==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.setAttribute("data-theme",dark?"dark":"light");}catch(e){}})();
-</script>
 </head>
 <body>
-<main>
-  <div class="card"><div id="view"></div>
-    <details class="more"><summary>Technical details</summary><pre id="info"></pre><button id="copy" type="button">Copy details</button></details>
+<canvas id="sea" aria-hidden="true"></canvas>
+<main class="hero" id="top">
+  <a class="brand glass" href="/"><i></i>Gyaan Hub</a>
+  <h1 id="h">Something went wrong</h1>
+  <p class="sub" id="p">This page could not be loaded right now. Your progress and saved cards are safe.</p>
+  <div class="actions">
+    <a class="btn pri" href="/" id="home">Back to home</a>
+    <button class="btn glass" id="retry" type="button">Try again</button>
   </div>
-  <p class="status" id="status" aria-live="polite"></p>
 </main>
-<noscript><p style="text-align:center;padding:24px">Something went wrong. Please <a href="/">go back to the home page</a>.</p></noscript>
+<button class="btn glass fab" id="stir" type="button" hidden>Stir the water</button>
+<details class="tech glass"><summary>Technical details</summary>
+  <div class="panel"><pre id="info"></pre><button id="copy" type="button">Copy details</button></div>
+</details>
+<p class="status" id="status" aria-live="polite"></p>
+<noscript><p class="nojs">Something went wrong. Please <a href="/">go back to the home page</a>.</p></noscript>
 <script type="module">
-  import { renderError } from "./error-view.js?v=37";
   const q = new URLSearchParams(location.search);
   const meta = document.querySelector('meta[name="error-code"]');
   const code = (q.get("code") || (meta && meta.content) || "").replace(/[^\w-]/g, "").slice(0, 12);
   const offline = !navigator.onLine;
   const MSG = {
-    "404": ["This page isn't here", "The link may be broken, or the page has moved. Head back home and pick up where you left off."],
+    "404": ["This page sank", "The link may be broken, or the page has moved. Head back home and pick up where you left off."],
     "403": ["You can't open this", "Your account does not have access to this page. Try signing in again."],
     "500": ["Our side tripped", "Something broke on our end. Please try again in a moment."],
     "503": ["Taking a short break", "The site is busy right now. Please try again in a moment."]
   };
-  let title, text;
-  if (offline) { title = "You're offline"; text = "Check your internet connection. We will reload this page as soon as you are back online."; }
-  else if (MSG[code]) [title, text] = MSG[code];
+  const $ = id => document.getElementById(id);
   const target = q.get("from") && /^\/[^\/\\]/.test(q.get("from")) ? q.get("from") : "";
   const retry = () => { target ? location.assign(target) : (code === "404" ? location.assign("/") : location.reload()); };
-  renderError(document.getElementById("view"), { code: offline ? "OFFLINE" : code, title, text, onRetry: retry, homeHref: "/" });
+
+  if (offline) { $("h").textContent = "You're offline"; $("p").textContent = "Check your internet connection. We will reload this page as soon as you are back online."; }
+  else if (MSG[code]) { $("h").textContent = MSG[code][0]; $("p").textContent = MSG[code][1]; }
+  document.title = $("h").textContent + " | Gyaan Hub";
+  if (code === "404" && !target && !offline) $("retry").hidden = true;   // same as "Back to home"
+  $("retry").onclick = retry;
 
   const detail = ["Code: " + (code || "unknown"), "Page: " + (target || location.pathname), "Time: " + new Date().toISOString(), "Online: " + navigator.onLine, "Browser: " + navigator.userAgent].join("\n");
-  document.getElementById("info").textContent = detail;
-  document.getElementById("copy").onclick = async e => {
+  $("info").textContent = detail;
+  $("copy").onclick = async e => {
     try { await navigator.clipboard.writeText(detail); e.target.textContent = "Copied"; } catch (_) { e.target.textContent = "Copy not available"; }
   };
-  const st = document.getElementById("status");
-  window.addEventListener("online", () => { st.textContent = "Back online. Reloading..."; setTimeout(retry, 700); });
-  window.addEventListener("offline", () => { st.textContent = "You are offline."; });
+  const st = $("status");
+  addEventListener("online", () => { st.textContent = "Back online. Reloading..."; setTimeout(retry, 700); });
+  addEventListener("offline", () => { st.textContent = "You are offline."; });
+
+  /* the water scene is decoration: if it fails, the text and buttons above still work */
+  try {
+    const { mountWater } = await import("./error-water.js?v=1");
+    const digits = offline ? ["O", "F", "F"] : /^\d{3}$/.test(code) ? code.split("") : ["?", "!", "?"];
+    const sea = mountWater($("sea"), { digits, getTop: () => $("top").getBoundingClientRect().bottom });
+    if (sea) {
+      addEventListener("orientationchange", () => setTimeout(sea.relayout, 250));
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(sea.relayout);
+      if (!sea.still) { $("stir").hidden = false; $("stir").onclick = () => { sea.enableMotion(); sea.stir(); }; }
+    }
+  } catch (_) { $("sea").style.display = "none"; }
 </script>
 </body>
 </html>
