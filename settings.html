@@ -253,10 +253,12 @@
       <h2>Subscription <span class="vtk" id="sub-tick"></span></h2>
       <p class="sub" style="margin-bottom:10px">Subscribe to get the blue tick next to your name, plus extra features. Every plan gets the same blue tick.</p>
       <div id="sub-now"></div>
+      <div class="field" id="promo-box" style="display:none"><label for="promo-in">Have a promo code?</label>
+        <div style="display:flex;gap:8px"><input id="promo-in" maxlength="30" placeholder="Enter code" autocapitalize="characters" style="text-transform:uppercase"><button class="btn btn-ghost" id="promo-go" type="button">Apply</button></div></div>
       <div class="plans" id="plans"></div>
       <div id="sub-pay" style="display:none">
         <div class="field"><label for="sub-note" id="sub-note-l">Payment reference</label><input id="sub-note" maxlength="120" placeholder="UPI transaction ID (UTR)"></div>
-        <div class="acts"><button class="btn btn-gold" id="sub-send">Send request</button><button class="btn btn-ghost" id="sub-cancel">Cancel</button></div>
+        <div class="acts"><button class="btn btn-gold" id="sub-online" type="button" style="display:none">Pay online</button><button class="btn btn-gold" id="sub-send">Send request</button><button class="btn btn-ghost" id="sub-cancel">Cancel</button></div>
       </div>
       <div class="inline-msg" id="sub-msg"></div>
       <small id="sub-help" style="color:var(--muted);display:block;margin-top:8px"></small>
@@ -289,6 +291,7 @@
   import { t, applyI18n, lang } from "./i18n.js?v=37";
   import { squareAvatar } from "./media.js?v=37";
   import * as SUB from "./sub.js?v=37";
+  import * as BE from "./backend-client.js?v=37";
   import { loadSite } from "./auth.js?v=37";
   import * as C from "./community.js?v=37";
   import { getGoal, setGoal, GOAL_OPTIONS } from "./stats.js?v=37";
@@ -585,8 +588,37 @@
     const b = e.target.closest("[data-plan]"); if (!b) return;
     picked = b.dataset.plan;
     $("sub-pay").style.display = "block";
+    $("sub-online").style.display = BE.backendReady ? "" : "none";
+    $("sub-online").textContent = "Pay ₹" + SUB.PLANS[picked].price + " online";
     $("sub-note-l").textContent = SUB.PLANS[picked].name + " plan, ₹" + SUB.PLANS[picked].price + " - payment reference";
     $("sub-note").focus();
+  });
+  /* ---------- online payment + promo code (Render backend; hidden until backend-client.js has API_URL) ---------- */
+  const afterGrant = async () => { SUB.resetCache(); subRec = await SUB.mySub(user.uid); subReq = null; picked = ""; $("sub-pay").style.display = "none"; renderSub(); };
+  if (BE.backendReady) { $("promo-box").style.display = "block"; BE.wakeBackend(); }
+  $("promo-go").addEventListener("click", async () => {
+    const b = $("promo-go"), code = $("promo-in").value.trim();
+    if (!code) return;
+    try {
+      if (isDemo()) throw new Error("Not available in demo mode.");
+      busy(b, true); flash("sub-msg", "Checking code... (the first try can take up to a minute)");
+      const r = await BE.redeemPromo(code);
+      $("promo-in").value = ""; await afterGrant();
+      flash("sub-msg", "Code applied. Premium is on until " + SUB.fmtDate(r.until) + ".");
+    } catch (err) { flash("sub-msg", friendly(err), "err"); }
+    busy(b, false);
+  });
+  $("sub-online").addEventListener("click", async () => {
+    const b = $("sub-online");
+    try {
+      if (isDemo()) throw new Error("Not available in demo mode.");
+      if (!picked) return;
+      busy(b, true); flash("sub-msg", "Opening payment...");
+      const r = await BE.payForPlan(picked);
+      await afterGrant();
+      flash("sub-msg", "Payment received. Your blue tick is on until " + SUB.fmtDate(r.until) + ".");
+    } catch (err) { flash("sub-msg", friendly(err), "err"); }
+    busy(b, false);
   });
   $("sub-cancel").addEventListener("click", () => { picked = ""; $("sub-pay").style.display = "none"; });
   $("sub-send").addEventListener("click", async () => {
