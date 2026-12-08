@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promo test</title>
+<style>body{font:16px system-ui;margin:16px;background:#111;color:#eee}input,button{font:inherit;padding:10px;margin:6px 0;width:100%;box-sizing:border-box}pre{white-space:pre-wrap;background:#1e1e1e;padding:12px;border-radius:8px}</style>
+</head><body>
+<h3>Promo test (sirf check ke liye)</h3>
+<input id="c" placeholder="Promo code" autocapitalize="characters">
+<button id="go">Test</button>
+<pre id="o">Loading...</pre>
+<script type="module">
+import { onUser } from "./auth.js?v=37";
+const API = "https://gyaan-backend-zk65.onrender.com";
+const o = document.getElementById("o"); const log = t => { o.textContent += "\n" + t; };
+let user = null;
+onUser(u => { user = u; o.textContent = "1) Login: " + (u ? "OK (" + (u.email || u.uid) + ")" : "NOT signed in. Pehle login karo"); });
+document.getElementById("go").onclick = async () => {
+  o.textContent = "1) Login: " + (user ? "OK (" + (user.email || user.uid) + ")" : "NOT signed in");
+  log("2) Site address: " + location.origin);
+  try { const t0 = Date.now(); const h = await fetch(API + "/api/health"); log("3) Health: HTTP " + h.status + " (" + (Date.now() - t0) + " ms)"); }
+  catch (e) { log("3) Health FAILED: " + e.message); }
+  if (!user) return;
+  try {
+    const tok = await user.getIdToken(); log("4) Token mila");
+    const r = await fetch(API + "/api/promo/redeem", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ code: document.getElementById("c").value.trim() }) });
+    log("5) Promo: HTTP " + r.status + "\n   " + (await r.text()));
+  } catch (e) { log("5) Promo request FAILED (" + e.name + "): " + e.message + "\n   Matlab: SITE_ORIGINS site address se match nahi karta"); }
+};
+</script></body></html>
