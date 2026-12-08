@@ -8,11 +8,16 @@ export const backendReady = !API_URL.includes("YOUR-APP");
 async function call(path, body) {
   const u = currentUser();
   if (!u) throw new Error("Please sign in first");
-  const r = await fetch(API_URL + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + await u.getIdToken() },
-    body: JSON.stringify(body || {}),
-  });
+  let r;
+  try {
+    r = await fetch(API_URL + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + await u.getIdToken() },
+      body: JSON.stringify(body || {}),
+    });
+  } catch (e) {   // network ya CORS (SITE_ORIGINS galat) - dono mai browser yahi deta hai
+    throw new Error("Could not reach the server. Wait a minute and try again. (If it keeps happening: SITE_ORIGINS on Render must match " + location.origin + ")");
+  }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || "Something went wrong");
   return j;
