@@ -202,6 +202,11 @@
     stopBg(); $("conv").classList.remove("has-bg"); $("conv").style.background = "";
     $("conv").innerHTML = `<div class="cm-conv-head ig-head"><button class="ig-hb cm-back" id="back0" type="button" aria-label="Back">${backIc}</button></div><div class="cm-msgs"><div class="cm-empty"><span class="spin-c" role="status" aria-label="Loading"></span></div></div>`;
     $("back0").addEventListener("click", closeConv);
+    if (!navigator.onLine) {   // no internet: only the saved copy
+      let h = null; try { h = localStorage.getItem("gyaan_cache_view_" + me.uid + "_" + otherUid); } catch (e) {}
+      $("conv").querySelector(".cm-msgs").innerHTML = h || `<div class="cm-empty">No internet. This chat is not saved yet.</div>`;
+      return;
+    }
     // show the saved copy of this chat at once (read only until the live chat is ready)
     try { const h = localStorage.getItem("gyaan_cache_view_" + me.uid + "_" + otherUid); if (h) { const b = $("conv").querySelector(".cm-msgs"); b.innerHTML = h; b.style.pointerEvents = "none"; b.scrollTop = b.scrollHeight; } } catch (e) {}
     let prof, chatDoc = null;
@@ -1123,6 +1128,11 @@
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
     if (demo || C.A.isDemo()) { $("list").innerHTML = `<div class="empty">Messages need a real account (not demo mode).</div>`; return; }
+    window.addEventListener("online", () => location.reload(), { once: true });
+    if (!navigator.onLine) {   // no internet: show the saved list, read only
+      try { $("list").innerHTML = localStorage.getItem("gyaan_cache_list_" + me.uid) || `<div class="empty">No internet, and nothing saved yet.</div>`; } catch (e) {}
+      return;
+    }
     try {
       myProf = (await C.ensureMyProfile(user)).profile;
       hidden = await C.hiddenAll(user.uid);
@@ -1134,5 +1144,6 @@
   });
 </script>
 <script type="module" src="layout.js?v=37"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
 </body>
 </html>
