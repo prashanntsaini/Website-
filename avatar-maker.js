@@ -1,4 +1,6 @@
-/* Gyaan Hub - cartoon avatar maker (own flat artwork, Snapchat-style: pick skin, hair, eyes, outfit...).
+/* Gyaan Hub - cartoon avatar maker.
+   "Cartoon" = Avataaars art by Pablo Stanley (free for personal and commercial use), drawn by the DiceBear API (needs internet).
+   "Simple" = our own flat drawing (works offline).
    openAvatarMaker({ cfg, gender, onSave(pngDataUrl, cfg) })  - the result is a small PNG, same as a profile photo. */
 const SKIN = ["#ffe0c7", "#f5cba7", "#e0ac7e", "#c68642", "#a0643a", "#6f4326"];
 const HAIRC = ["#1b1b1b", "#4a2c1a", "#7b4a26", "#d9b35b", "#a8431f", "#9aa0a6", "#2f5fd0", "#e0559b"];
@@ -54,53 +56,126 @@ export function avatarSvg(c) {
     `<circle cx="74" cy="110" r="6" fill="#ff7b8a" opacity=".22"/><circle cx="126" cy="110" r="6" fill="#ff7b8a" opacity=".22"/>${brows}${eyes}<path d="M100 100Q95 112 100 114" stroke="${dk}" stroke-width="3" fill="none" stroke-linecap="round"/>${mouth}${gear}</svg>`;
 }
 
-export function avatarPng(cfg) {
+
+/* ---------- Cartoon (Avataaars via DiceBear) ---------- */
+const DB = "https://api.dicebear.com/11.x/avataaars/svg";
+const D = {
+  skin: ["ffdbb4", "f8d25c", "edb98a", "fd9841", "d08b5b", "ae5d29", "614335"],
+  hairC: ["2c1b18", "4a312c", "724133", "a55728", "b58143", "d6b370", "c93305", "e8e1e1", "f59797", "3b6ee6"],
+  clothesC: ["262e33", "3c4f5c", "5199e4", "65c9ff", "25557c", "a7ffc4", "ffafb9", "ffffb1", "ff488e", "ff5c5c", "929598", "e6e6e6", "ffffff"],
+  bg: ["cfe8ff", "ffe3d1", "e1f5d8", "f3dcff", "fff3b8", "d9d9e3", "ffd1dc", "c9f2ee", "262e33"],
+  top: ["shortFlat", "shortRound", "shortWaved", "shortCurly", "theCaesar", "theCaesarAndSidePart", "sides", "shavedSides", "frizzle", "fro", "froBand", "dreads01", "dreads02", "shaggy", "shaggyMullet", "bob", "bun", "curly", "curvy", "longButNotTooLong", "miaWallace", "straight01", "straight02", "straightAndStrand", "frida", "bigHair", "dreads", "hat", "winterHat1", "winterHat02", "winterHat03", "winterHat04", "hijab", "turban"],
+  beard: ["", "beardLight", "beardMedium", "beardMajestic", "moustacheFancy", "moustacheMagnum"],
+  eyes: ["default", "happy", "wink", "winkWacky", "squint", "surprised", "side", "eyeRoll", "hearts", "closed", "cry", "xDizzy"],
+  brows: ["defaultNatural", "default", "flatNatural", "raisedExcitedNatural", "raisedExcited", "upDownNatural", "upDown", "angryNatural", "angry", "sadConcernedNatural", "sadConcerned", "frownNatural", "unibrowNatural"],
+  mouth: ["smile", "default", "twinkle", "tongue", "serious", "concerned", "disbelief", "eating", "grimace", "sad", "screamOpen", "vomit"],
+  acc: ["", "prescription01", "prescription02", "round", "kurt", "wayfarers", "sunglasses", "eyepatch"],
+  clothes: ["shirtCrewNeck", "shirtVNeck", "shirtScoopNeck", "hoodie", "graphicShirt", "collarAndSweater", "blazerAndShirt", "blazerAndSweater", "overall"],
+  gfx: ["bat", "bear", "cumbia", "deer", "diamond", "hola", "pizza", "resist", "skull", "skullOutline"]
+};
+const pretty = v => v ? v.replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/^./, c => c.toUpperCase()) : "None";
+const DTABS = [["skin", "Skin"], ["top", "Hair / hat"], ["hairC", "Hair colour"], ["beard", "Beard"], ["eyes", "Eyes"], ["brows", "Brows"], ["mouth", "Mouth"], ["acc", "Glasses"], ["clothes", "Outfit"], ["clothesC", "Outfit colour"], ["gfx", "Shirt print"], ["bg", "Background"]];
+const DPAL = { skin: D.skin, hairC: D.hairC, clothesC: D.clothesC, bg: D.bg };
+
+export function randomDice(gender) {
+  const f = gender === "Female", m = gender === "Male", pk = (a, b) => a[b[pick(b.length)]];
+  const tops = f ? [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] : m ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11] : [...Array(26).keys()];
+  return { kind: "dice", skin: pick(7), top: tops[pick(tops.length)], hairC: pick(10), beard: m && pick(3) === 0 ? 1 + pick(5) : 0, eyes: pick(3), brows: pick(4), mouth: pick(3), acc: pick(4) === 0 ? 1 + pick(7) : 0, clothes: pick(9), clothesC: pick(13), gfx: pick(10), bg: pick(8) };
+}
+export function diceUrl(c) {
+  const g = (a, i) => a[i] !== undefined ? a[i] : a[0];
+  const q = new URLSearchParams({
+    seed: "gyaan", skinColor: g(D.skin, c.skin), backgroundColor: g(D.bg, c.bg),
+    topVariant: g(D.top, c.top), topProbability: "100", hairColor: g(D.hairC, c.hairC), hatColor: g(D.clothesC, c.clothesC),
+    eyesVariant: g(D.eyes, c.eyes), eyebrowsVariant: g(D.brows, c.brows), mouthVariant: g(D.mouth, c.mouth),
+    clothesVariant: g(D.clothes, c.clothes), clothesColor: g(D.clothesC, c.clothesC), clothesProbability: "100",
+    clothesGraphicVariant: g(D.gfx, c.gfx), clothesGraphicProbability: "100"
+  });
+  const beard = g(D.beard, c.beard), acc = g(D.acc, c.acc);
+  if (beard) { q.set("facialHairVariant", beard); q.set("facialHairProbability", "100"); q.set("facialHairColor", g(D.hairC, c.hairC)); } else q.set("facialHairProbability", "0");
+  if (acc) { q.set("accessoriesVariant", acc); q.set("accessoriesProbability", "100"); } else q.set("accessoriesProbability", "0");
+  return DB + "?" + q.toString();
+}
+const svgCache = new Map();
+async function diceSvg(c) {
+  const u = diceUrl(c);
+  if (svgCache.has(u)) return svgCache.get(u);
+  const r = await fetch(u); if (!r.ok) throw new Error("avatar service " + r.status);
+  const t = await r.text(); if (!/<svg/.test(t)) throw new Error("bad svg");
+  svgCache.set(u, t); return t;
+}
+function svgToPng(svgText) {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {
-      for (const sz of [256, 192, 128]) {
+      for (const [sz, type, q] of [[256, "image/png"], [192, "image/png"], [160, "image/png"], [256, "image/webp", .9], [192, "image/webp", .85], [128, "image/png"]]) {
         const cv = document.createElement("canvas"); cv.width = cv.height = sz;
         cv.getContext("2d").drawImage(img, 0, 0, sz, sz);
-        const d = cv.toDataURL("image/png");
-        if (d.length < 36000) return res(d);
+        let d = ""; try { d = cv.toDataURL(type, q); } catch (e) { return rej(e); }
+        if (d.startsWith("data:" + type) && d.length < 36000) return res(d);
       }
       rej(new Error("Avatar too large"));
     };
     img.onerror = () => rej(new Error("Could not draw the avatar"));
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(avatarSvg(cfg));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText);
   });
 }
 
+export function avatarPng(cfg) {
+  if (cfg && cfg.kind === "dice") return diceSvg(cfg).then(svgToPng);
+  return svgToPng(avatarSvg(cfg));
+}
+
 export function openAvatarMaker({ cfg, gender, onSave } = {}) {
-  let c = Object.assign(randomCfg(gender), cfg || {}), tab = "skin";
+  const isSimple = !!cfg && (cfg.kind === "simple" || (!cfg.kind && cfg.hairC !== undefined && cfg.top === undefined));
+  let mode = isSimple ? "simple" : "dice";
+  let cs = Object.assign(randomCfg(gender), isSimple ? cfg : {}), cd = Object.assign(randomDice(gender), !isSimple && cfg ? cfg : {});
+  cs.kind = "simple"; cd.kind = "dice";
+  let tab = "skin", seq = 0, ready = false;
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;font-family:inherit";
   ov.innerHTML = `<div style="background:var(--card,#1c1c24);color:var(--text,#fff);width:100%;max-width:480px;max-height:96vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))">
     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Create your avatar</b><button type="button" id="am-x" aria-label="Close" style="background:none;border:0;color:inherit;font-size:22px">✕</button></div>
-    <div id="am-pv" style="width:190px;height:190px;margin:12px auto;border-radius:50%;overflow:hidden"></div>
+    <div id="am-mode" style="display:flex;gap:8px;margin:10px 0 0"></div>
+    <div id="am-pv" style="width:190px;height:190px;margin:12px auto;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(127,127,127,.15)"></div>
     <div id="am-tabs" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div>
     <div id="am-opts" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-height:48px"></div>
     <div id="am-err" style="color:#ff6b6b;font-size:13px;min-height:16px"></div>
-    <div style="display:flex;gap:8px"><button type="button" id="am-rnd" class="btn btn-ghost" style="flex:1">🎲 Shuffle</button><button type="button" id="am-save" class="btn btn-gold" style="flex:1">Save avatar</button></div></div>`;
+    <div style="display:flex;gap:8px"><button type="button" id="am-rnd" class="btn btn-ghost" style="flex:1">🎲 Shuffle</button><button type="button" id="am-save" class="btn btn-gold" style="flex:1">Save avatar</button></div>
+    <div style="font-size:11px;color:var(--muted,#999);margin-top:10px;text-align:center">Cartoon art: Avataaars by Pablo Stanley, via DiceBear.</div></div>`;
   document.body.appendChild(ov);
   const $ = id => ov.querySelector("#" + id);
   const pill = (on, inner, extra = "") => `<button type="button" style="border:2px solid ${on ? "#f2b01e" : "rgba(127,127,127,.35)"};background:${on ? "rgba(242,176,30,.15)" : "transparent"};color:inherit;border-radius:999px;padding:7px 13px;font-size:14px;${extra}">${inner}</button>`;
-  function paint() {
-    $("am-pv").innerHTML = avatarSvg(c);
-    $("am-tabs").innerHTML = TABS.map(t => pill(t[0] === tab, t[1], "white-space:nowrap").replace("<button", `<button data-t="${t[0]}"`)).join("");
-    $("am-opts").innerHTML = PAL[tab] ? PAL[tab].map((col, i) => `<button type="button" data-i="${i}" aria-label="Option ${i + 1}" style="width:38px;height:38px;border-radius:50%;background:${col};border:3px solid ${c[tab] === i ? "#f2b01e" : "rgba(127,127,127,.4)"}"></button>`).join("") :
-      OPTS[tab].map((n, i) => pill(c[tab] === i, n).replace("<button", `<button data-i="${i}"`)).join("");
+  const tabs = () => mode === "dice" ? DTABS.filter(t => t[0] !== "gfx" || D.clothes[cd.clothes] === "graphicShirt") : TABS;
+  async function preview() {
+    const my = ++seq;
+    if (mode === "simple") { $("am-pv").innerHTML = avatarSvg(cs); ready = true; return; }
+    ready = false; $("am-pv").innerHTML = '<span style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(127,127,127,.3);border-top-color:currentColor;animation:am-s .8s linear infinite;display:inline-block"></span><style>@keyframes am-s{to{transform:rotate(360deg)}}</style>';
+    $("am-err").textContent = "";
+    try { const t = await diceSvg(cd); if (my !== seq) return; $("am-pv").innerHTML = t.replace(/<svg /, '<svg style="width:100%;height:100%" '); ready = true; }
+    catch (e) { if (my !== seq) return; $("am-pv").innerHTML = '<span style="font-size:13px;padding:14px;text-align:center">Cartoon avatars need internet</span>'; $("am-err").textContent = "Could not load the cartoon art. Check your internet, or switch to Simple."; }
+  }
+  function paint(redraw = true) {
+    const c = mode === "dice" ? cd : cs, tt = tabs();
+    if (!tt.some(t => t[0] === tab)) tab = tt[0][0];
+    $("am-mode").innerHTML = pill(mode === "dice", "Cartoon", "flex:1").replace("<button", '<button data-m="dice"') + pill(mode === "simple", "Simple", "flex:1").replace("<button", '<button data-m="simple"');
+    $("am-tabs").innerHTML = tt.map(t => pill(t[0] === tab, t[1], "white-space:nowrap").replace("<button", `<button data-t="${t[0]}"`)).join("");
+    const pal = mode === "dice" ? DPAL[tab] : PAL[tab];
+    $("am-opts").innerHTML = pal ? pal.map((col, i) => `<button type="button" data-i="${i}" aria-label="Option ${i + 1}" style="width:38px;height:38px;border-radius:50%;background:${col[0] === "#" ? col : "#" + col};border:3px solid ${c[tab] === i ? "#f2b01e" : "rgba(127,127,127,.4)"}"></button>`).join("") :
+      (mode === "dice" ? D[tab].map(pretty) : OPTS[tab]).map((n, i) => pill(c[tab] === i, n).replace("<button", `<button data-i="${i}"`)).join("");
+    if (redraw) preview();
   }
   ov.addEventListener("click", async e => {
     const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.t) { tab = t.dataset.t; paint(); }
-    else if (t.dataset.i !== undefined) { c[tab] = +t.dataset.i; paint(); }
+    if (t.dataset.m) { mode = t.dataset.m; paint(); }
+    else if (t.dataset.t) { tab = t.dataset.t; paint(false); }
+    else if (t.dataset.i !== undefined) { (mode === "dice" ? cd : cs)[tab] = +t.dataset.i; paint(); }
     else if (t.id === "am-x") ov.remove();
-    else if (t.id === "am-rnd") { c = randomCfg(gender); paint(); }
+    else if (t.id === "am-rnd") { if (mode === "dice") cd = randomDice(gender); else { cs = randomCfg(gender); cs.kind = "simple"; } paint(); }
     else if (t.id === "am-save") {
       t.disabled = true; t.textContent = "Saving...";
-      try { const png = await avatarPng(c); await onSave(png, c); ov.remove(); }
-      catch (err) { $("am-err").textContent = "Could not save. Please try again."; t.disabled = false; t.textContent = "Save avatar"; }
+      try { const c = mode === "dice" ? cd : cs; const png = await avatarPng(c); await onSave(png, c); ov.remove(); }
+      catch (err) { $("am-err").textContent = mode === "dice" ? "Could not save the cartoon avatar. Check your internet, or use Simple." : "Could not save. Please try again."; t.disabled = false; t.textContent = "Save avatar"; }
     }
   });
   paint();

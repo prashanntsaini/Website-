@@ -54,7 +54,20 @@
     <p class="alt"><a href="#" id="logout" style="color:var(--muted);font-weight:500">Use a different account</a></p>
     </div>
 
-    <!-- Step 2: password (Google sign-ins), date of birth, gender, class -->
+    <!-- Step 2: username (first) -->
+    <div id="user-step" hidden>
+      <h1>Choose your username</h1>
+      <p class="sub">This is how other students find you. You can change it later in Edit profile.</p>
+      <div id="umsg" class="msg"></div>
+      <form id="uform">
+        <div class="field"><label for="u-name">Username</label><input id="u-name" type="text" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. rahul_sharma" required></div>
+        <p id="u-hint" class="alt" style="min-height:20px;text-align:left;margin:0 0 12px">3-20 characters: letters, numbers, dot or underscore.</p>
+        <button class="btn btn-gold btn-block" type="submit" id="u-go">Continue</button>
+      </form>
+      <p class="alt"><a href="#" id="u-out" style="color:var(--muted);font-weight:500">Cancel and sign out</a></p>
+    </div>
+
+    <!-- Step 3: password (Google sign-ins), date of birth, gender, class -->
     <div id="profile-step" hidden>
       <h1>Complete your profile</h1>
       <p class="sub">A few details to set up your account<span id="p-who"></span>.</p>
@@ -71,14 +84,14 @@
           </select></div>
         <div class="field"><label for="p-class">Class</label>
           <select id="p-class" required style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit">
-            <option value="">Select</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option><option>College</option><option>Other</option>
+            <option value="">Select</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option><option>NEET</option><option>JEE</option><option>UPSC</option><option>Other</option>
           </select></div>
         <button class="btn btn-gold btn-block" type="submit" id="p-go">Continue</button>
       </form>
       <p class="alt"><a href="#" id="p-out" style="color:var(--muted);font-weight:500">Cancel and sign out</a></p>
     </div>
 
-    <!-- Step 3: cartoon avatar (optional) -->
+    <!-- Step 4: cartoon avatar (optional) -->
     <div id="avatar-step" hidden>
       <h1>Create your avatar</h1>
       <p class="sub">Make a cartoon of yourself. Other students will see it on your profile.</p>
@@ -87,7 +100,7 @@
       <button class="btn btn-ghost btn-block" type="button" id="av-next" style="margin-top:10px">Skip for now</button>
     </div>
 
-    <!-- Step 4: confirm Terms of Use + Privacy Policy (shown after the code, or after Google sign-in) -->
+    <!-- Step 5: confirm Terms of Use + Privacy Policy (shown after the code, or after Google sign-in) -->
     <div id="consent-step" hidden>
       <div class="cs-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
       <h1>One last step</h1>
@@ -108,7 +121,8 @@
 </div>
 
 <script type="module">
-  import { onUser, isVerified, markVerified, logout, takeNext, consentOk, giveConsent, needsPassword, onboardDone, saveOnboarding, saveUserDoc } from "./auth.js?v=37";
+  import * as C from "./community.js?v=37";
+  import { onUser, isVerified, markVerified, logout, takeNext, consentOk, giveConsent, needsPassword, onboardDone, saveOnboarding, saveUserDoc, fsGetPath } from "./auth.js?v=37";
 
   // ---- EmailJS settings ----
   const EMAILJS = {
@@ -211,7 +225,37 @@
   // ---- step 2: details (password for Google sign-ins, date of birth, gender, class) ----
   const pmsg = t => { $("pmsg").className = "msg err"; $("pmsg").textContent = t; };
   let myGender = "", avCfg = null;
-  async function goNext() { if (await onboardDone(user)) showConsent(); else showProfile(); }
+  async function goNext() { if (await onboardDone(user)) showConsent(); else showUsername(); }
+  // ---- username comes first ----
+  const umsg = t => { $("umsg").className = "msg err"; $("umsg").textContent = t; };
+  let curUname = "", chk = 0;
+  async function showUsername() {
+    clearInterval(timer);
+    $("otp-step").hidden = true; $("profile-step").hidden = true; $("consent-step").hidden = true; $("avatar-step").hidden = true; $("user-step").hidden = false;
+    document.title = "Choose your username | Gyaan Hub";
+    try { const p = (await C.ensureMyProfile(user)).profile; curUname = p.username || ""; $("u-name").value = curUname; }
+    catch (e) { umsg("Could not set up your profile. Check your internet and try again."); }
+  }
+  $("u-name").addEventListener("input", e => {
+    const v = e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""), h = $("u-hint"), my = ++chk;
+    if (v === curUname) { h.textContent = "This is your current username."; return; }
+    if (!C.UNAME_RE.test(v)) { h.textContent = "3-20 characters: letters, numbers, dot or underscore."; return; }
+    h.textContent = "Checking...";
+    setTimeout(async () => {
+      if (my !== chk) return;
+      try { const t = await fsGetPath(["usernames", v]); if (my === chk) h.textContent = t ? "@" + v + " is already taken." : "@" + v + " is available."; }
+      catch (err) { if (my === chk) h.textContent = ""; }
+    }, 500);
+  });
+  $("uform").addEventListener("submit", async e => {
+    e.preventDefault();
+    const v = $("u-name").value.trim();
+    $("u-go").disabled = true; $("u-go").textContent = "Please wait...";
+    try { if (v && v !== curUname) await C.changeUsername(user, v); showProfile(); }
+    catch (err) { umsg(err && err.message ? err.message : "Could not save the username."); }
+    $("u-go").disabled = false; $("u-go").textContent = "Continue";
+  });
+  $("u-out").addEventListener("click", e => { e.preventDefault(); logout(); });
   function showAvatar() {
     $("profile-step").hidden = true; $("avatar-step").hidden = false;
     document.title = "Create your avatar | Gyaan Hub";
@@ -229,7 +273,7 @@
   $("av-next").addEventListener("click", () => showConsent());
   function showProfile() {
     clearInterval(timer);
-    $("otp-step").hidden = true; $("consent-step").hidden = true; $("profile-step").hidden = false;
+    $("otp-step").hidden = true; $("consent-step").hidden = true; $("user-step").hidden = true; $("profile-step").hidden = false;
     $("p-who").textContent = user && user.email ? " (" + user.email + ")" : "";
     $("p-pw").hidden = !needsPassword(user);
     $("p-dob").max = new Date().toISOString().slice(0, 10);
@@ -247,7 +291,7 @@
       if (pw !== $("p-pass2").value) return pmsg("The two passwords do not match.");
     }
     $("p-go").disabled = true; $("p-go").textContent = "Please wait...";
-    try { myGender = gender; await saveOnboarding(user, { dob, gender, cls, password: needsPassword(user) ? pw : "" }); showAvatar(); }
+    try { myGender = gender; await saveOnboarding(user, { dob, gender, cls, password: needsPassword(user) ? pw : "" }); try { await C.syncMyStats(user, null, { course: cls }); } catch (x) {} showAvatar(); }
     catch (err) { pmsg(/requires-recent-login/.test(err.code || "") ? "Please sign in again, then try once more." : (/weak-password/.test(err.code || "") ? "Password is too weak." : "Could not save. Please try again.")); }
     $("p-go").disabled = false; $("p-go").textContent = "Continue";
   });

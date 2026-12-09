@@ -84,7 +84,8 @@
     <!-- Profile -->
     <div class="panel">
       <h2 data-i18n="set.profile">Profile</h2>
-      <div class="profile-row">
+      <div class="set-row"><div class="grow"><b>Edit profile</b><small>Photo or avatar, name, username, bio, class, date of birth, gender.</small></div><a class="btn btn-gold btn-sm" href="edit-profile.html">Edit</a></div>
+      <div class="profile-row" style="display:none">
         <span class="avatar lg" id="av">?</span>
         <div class="grow" style="flex:1 1 240px">
           <b data-i18n="set.photo">Profile photo</b>
@@ -98,17 +99,17 @@
         </div>
       </div>
       <div class="set-row"><div class="grow"><b data-i18n="set.email">Email</b><small id="s-email">-</small></div></div>
-      <div class="set-row">
+      <div class="set-row" style="display:none">
         <div class="grow"><b data-i18n="set.name">Display name</b><small id="s-name">-</small></div>
         <div class="acts"><input class="set-input" id="name-in" maxlength="60" placeholder="Your full name" autocomplete="name"><button class="btn btn-ghost btn-sm" id="name-save" data-i18n="set.nameSave">Save name</button></div>
       </div>
-      <div class="inline-msg" id="name-msg"></div>
+      <div class="inline-msg" id="name-msg" style="display:none"></div>
       <div class="set-row"><div class="grow"><b data-i18n="set.session">Session</b><small data-i18n="set.sessionHint">Sign out of this device</small></div><button class="btn btn-ghost" id="s-logout" data-i18n="nav.logout">Logout</button></div>
     </div>
 
 
     <!-- Community profile (moved here from the Profile page) -->
-    <div class="panel" id="cp-panel">
+    <div class="panel" id="cp-panel" style="display:none">
       <h2>Community profile</h2>
       <p class="note">How other students see you on your profile and in chats.</p>
       <div class="set-row" style="align-items:flex-start"><div class="grow"><b>Avatar</b><small>Create a cartoon avatar, or pick a ready-made one. Your photo above is used if you upload one.</small><button class="btn btn-gold" type="button" id="cp-make" style="margin-top:8px">🎨 Create / edit my avatar</button><div class="cm-presets" id="cp-pre" style="margin-top:8px"></div></div></div>

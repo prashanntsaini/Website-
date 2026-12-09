@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Edit profile | Gyaan Hub</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css?v=37">
+<script src="clean-url.js?v=37"></script>
+<script src="site-config.js?v=37"></script>
+<script src="theme.js?v=37"></script>
+<script src="icons.js?v=37"></script>
+<style>
+  .ep{max-width:520px;margin:0 auto;padding:0 16px 40px}
+  .ep-bar{display:flex;align-items:center;gap:6px;padding:10px 0;position:sticky;top:0;background:var(--bg);z-index:5}
+  .ep-bar h1{flex:1;font-size:19px;margin:0}
+  .ep-done{border:0;background:none;color:var(--gold);font-weight:700;font-size:16px;padding:8px 10px;cursor:pointer}
+  .ep-done:disabled{opacity:.5}
+  .ep-top{text-align:center;padding:14px 0 6px}
+  .ep-av{width:96px;height:96px;border-radius:50%;overflow:hidden;margin:0 auto 10px}
+  .ep-av .avatar{width:100%!important;height:100%!important;font-size:40px;display:grid;place-items:center;border-radius:50%}
+  .ep-av img{width:100%;height:100%;object-fit:cover}
+  .ep-link{background:none;border:0;color:var(--gold);font-weight:600;font-size:15px;cursor:pointer}
+  .ep-f{padding:12px 0;border-bottom:1px solid var(--border)}
+  .ep-f label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+  .ep-f input,.ep-f textarea,.ep-f select{width:100%;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:16px;padding:2px 0;resize:none}
+  .ep-f select option{background:var(--card);color:var(--text)}
+  .ep-f small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
+  .ep-h{margin:22px 0 2px;font-weight:700;font-size:15px}
+  .ep-msg{min-height:20px;font-size:14px;margin-top:12px}
+  .ep-msg.err{color:#ff6b6b}.ep-msg.ok{color:#3ccf7a}
+  .ep-sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .ep-sheet[hidden]{display:none}
+  .ep-card{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  .ep-card button.row{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);font-size:16px;padding:14px 4px;cursor:pointer}
+  .ep-card button.row.red{color:#ff6b6b}
+  .ep-pre{display:flex;flex-wrap:wrap;gap:10px;padding:12px 0}
+  .ep-pre button{background:none;border:2px solid transparent;border-radius:50%;padding:0;cursor:pointer}
+  .ep-pre button.on{border-color:var(--gold)}
+</style>
+</head>
+<body class="st-page">
+<div class="ep">
+  <div class="ep-bar"><button class="ig-hb" id="ep-back" type="button" aria-label="Back"><span class="vi" data-ic="back"></span></button><h1>Edit profile</h1><button class="ep-done" id="ep-done" type="button" disabled>Done</button></div>
+
+  <div class="ep-top">
+    <div class="ep-av" id="ep-av"></div>
+    <button class="ep-link" id="ep-pic" type="button">Edit picture or avatar</button>
+  </div>
+  <div class="ep-msg" id="ep-msg"></div>
+
+  <div class="ep-f"><label for="f-name">Name</label><input id="f-name" maxlength="40" autocomplete="name" placeholder="Your full name"></div>
+  <div class="ep-f"><label for="f-user">Username</label><input id="f-user" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"><small id="f-user-hint">-</small></div>
+  <div class="ep-f"><label for="f-bio">Bio</label><textarea id="f-bio" maxlength="160" rows="2" placeholder="e.g. Class 12, preparing for NEET"></textarea><small id="f-bio-n">0 / 160</small></div>
+  <div class="ep-f"><label for="f-course">Class / course</label><select id="f-course"></select></div>
+
+  <div class="ep-h">Personal information</div>
+  <div class="ep-f"><label for="f-dob">Date of birth</label><input id="f-dob" type="date" min="1950-01-01"><small>Private. Only you can see this.</small></div>
+  <div class="ep-f"><label for="f-gender">Gender</label><select id="f-gender"><option value="">Not set</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
+</div>
+
+<div class="ep-sheet" id="ep-sheet" hidden><div class="ep-card">
+  <button class="row" id="s-up" type="button">📷 Upload photo</button>
+  <button class="row" id="s-make" type="button">🎨 Create / edit cartoon avatar</button>
+  <div style="font-size:13px;color:var(--muted);padding-top:10px">Or pick a ready-made avatar</div>
+  <div class="ep-pre" id="s-pre"></div>
+  <button class="row red" id="s-rm" type="button">Remove picture</button>
+  <button class="row" id="s-close" type="button" style="border:0;text-align:center">Cancel</button>
+  <input type="file" id="s-file" accept="image/*" hidden>
+</div></div>
+
+<script type="module">
+  import { protectPage, saveUserDoc, getUserDoc } from "./auth.js?v=37";
+  import * as C from "./community.js?v=37";
+  import { squareAvatar } from "./media.js?v=37";
+  const $ = id => document.getElementById(id);
+  let user = null, prof = null, stats = {}, ud = {};
+  const say = (t, type = "") => { $("ep-msg").className = "ep-msg " + type; $("ep-msg").textContent = t; };
+  const errT = e => (e && e.code ? C.errText(e) : (e && e.message) || "Could not save.");
+  const avKey = () => "gyaan_avatar_" + user.uid;
+
+  $("ep-back").addEventListener("click", () => { if (history.length > 1) history.back(); else location.href = "settings.html"; });
+  const paintAv = () => { $("ep-av").innerHTML = C.avatarHtml(prof || {}, ""); };
+
+  async function saveProfile(patch) {   // keeps everything else on the public card as it is
+    const p = { name: prof.name, avatar: prof.avatar || "", isPrivate: !!prof.isPrivate, hideRank: !!prof.hideRank, dm: prof.dm || "followers", bio: stats.bio || "", course: stats.course || "", ...patch };
+    const st = await C.saveMyProfile(user, p);
+    prof = (await C.getProfile(user.uid)) || prof; if (st) stats = st;
+  }
+
+  protectPage(async u => {
+    user = u;
+    try {
+      try { await C.ensureMyProfile(u); } catch (e) {}
+      prof = await C.getProfile(u.uid, true); stats = (await C.getStats(u.uid)) || {}; ud = (await getUserDoc(u.uid)) || {};
+      if (!prof) throw new Error("no profile");
+    } catch (e) { return say("Could not load your profile. Check your internet and reopen this page.", "err"); }
+    paintAv();
+    $("f-name").value = prof.name || "";
+    $("f-user").value = prof.username || "";
+    const un = C.unameLeft(prof);
+    $("f-user").disabled = !un.left;
+    $("f-user-hint").textContent = un.left ? un.left + " of " + C.UNAME_MAX + " changes left in " + C.UNAME_DAYS + " days." : "Next change on " + new Date(un.nextAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) + ".";
+    $("f-bio").value = stats.bio || ""; $("f-bio-n").textContent = ($("f-bio").value.length) + " / 160";
+    $("f-course").innerHTML = '<option value="">Not set</option>' + C.COURSES.map(c => `<option ${C.sameCourse(c, stats.course) ? "selected" : ""}>${c}</option>`).join("");
+    const ob = ud.onboard || {};
+    $("f-dob").max = new Date().toISOString().slice(0, 10); $("f-dob").value = ob.dob || ""; $("f-gender").value = ob.gender || "";
+    $("s-pre").innerHTML = C.PRESETS.map(id => `<button type="button" data-p="${id}" aria-label="${id} avatar">${C.avatarHtml({ avatar: "preset:" + id }, "sm")}</button>`).join("");
+    $("ep-done").disabled = false;
+  });
+
+  $("f-user").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); });
+  $("f-bio").addEventListener("input", e => { $("f-bio-n").textContent = e.target.value.length + " / 160"; });
+
+  $("ep-done").addEventListener("click", async () => {
+    if (!prof) return;
+    const b = $("ep-done"); b.disabled = true; say("Saving...");
+    try {
+      const name = $("f-name").value.trim();
+      if (name.length < 2) throw new Error("Enter your name.");
+      const un = $("f-user").value.trim();
+      if (!$("f-user").disabled && un && un !== (prof.username || "")) prof = await C.changeUsername(user, un);   // first, so a taken name stops the save
+      const dob = $("f-dob").value, gender = $("f-gender").value;
+      if (dob) { const age = (Date.now() - new Date(dob).getTime()) / 31557600000; if (!(age >= 3 && age < 100)) throw new Error("Enter your correct date of birth."); }
+      await saveProfile({ name, bio: $("f-bio").value.trim(), course: $("f-course").value });
+      const ob = { ...(ud.onboard || {}), dob, gender };
+      await saveUserDoc({ onboard: ob }); ud.onboard = ob;
+      say("Saved.", "ok");
+    } catch (e) { say(errT(e), "err"); }
+    b.disabled = false;
+  });
+
+  /* ---------- picture / avatar sheet ---------- */
+  const sheet = $("ep-sheet"), open = on => { sheet.hidden = !on; };
+  $("ep-pic").addEventListener("click", () => open(true));
+  $("s-close").addEventListener("click", () => open(false));
+  sheet.addEventListener("click", e => { if (e.target === sheet) open(false); });
+  async function setPic(png, usersToo, cfg) {
+    await saveProfile({ avatar: png });
+    if (usersToo) { await saveUserDoc(cfg ? { avatar: png, avatarCfg: cfg } : { avatar: png }); try { localStorage.setItem(avKey(), png); } catch (e) {} }
+    paintAv();
+  }
+  $("s-up").addEventListener("click", () => $("s-file").click());
+  $("s-file").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { open(false); say("Saving photo..."); const big = await squareAvatar(f); await saveUserDoc({ avatar: big }); try { localStorage.setItem(avKey(), big); } catch (x) {} await setPic(await C.photoFromFile(f), false); say("Photo saved.", "ok"); }
+    catch (err) { say(errT(err), "err"); }
+  });
+  $("s-make").addEventListener("click", async () => {
+    open(false);
+    let cfg = null; try { cfg = JSON.parse(localStorage.getItem("gyaan_avcfg_" + user.uid) || "null"); } catch (e) {}
+    const m = await import("./avatar-maker.js");
+    m.openAvatarMaker({ cfg: cfg || ud.avatarCfg || null, gender: (ud.onboard || {}).gender, onSave: async (png, c) => {
+      try { localStorage.setItem("gyaan_avcfg_" + user.uid, JSON.stringify(c)); } catch (e) {}
+      await setPic(png, true, c); say("Avatar saved.", "ok");
+    } });
+  });
+  $("s-pre").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    try { open(false); await setPic("preset:" + b.dataset.p, false); say("Avatar saved.", "ok"); } catch (err) { say(errT(err), "err"); }
+  });
+  $("s-rm").addEventListener("click", async () => {
+    try { open(false); await saveUserDoc({ avatar: "" }); try { localStorage.removeItem(avKey()); } catch (e) {} await setPic("", false); say("Picture removed.", "ok"); }
+    catch (err) { say(errT(err), "err"); }
+  });
+</script>
+<script type="module" src="layout.js?v=37"></script>
+</body>
+</html>
