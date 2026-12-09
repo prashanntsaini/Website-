@@ -54,7 +54,40 @@
     <p class="alt"><a href="#" id="logout" style="color:var(--muted);font-weight:500">Use a different account</a></p>
     </div>
 
-    <!-- Step 2: confirm Terms of Use + Privacy Policy (shown after the code, or after Google sign-in) -->
+    <!-- Step 2: password (Google sign-ins), date of birth, gender, class -->
+    <div id="profile-step" hidden>
+      <h1>Complete your profile</h1>
+      <p class="sub">A few details to set up your account<span id="p-who"></span>.</p>
+      <div id="pmsg" class="msg"></div>
+      <form id="pform">
+        <div id="p-pw" hidden>
+          <div class="field"><label for="p-pass">Set a password (min 6 characters)</label><input id="p-pass" type="password" minlength="6" autocomplete="new-password" placeholder="••••••••"></div>
+          <div class="field"><label for="p-pass2">Confirm password</label><input id="p-pass2" type="password" minlength="6" autocomplete="new-password" placeholder="••••••••"></div>
+        </div>
+        <div class="field"><label for="p-dob">Date of birth</label><input id="p-dob" type="date" required min="1950-01-01"></div>
+        <div class="field"><label for="p-gender">Gender</label>
+          <select id="p-gender" required style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit">
+            <option value="">Select</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option>
+          </select></div>
+        <div class="field"><label for="p-class">Class</label>
+          <select id="p-class" required style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit">
+            <option value="">Select</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option><option>College</option><option>Other</option>
+          </select></div>
+        <button class="btn btn-gold btn-block" type="submit" id="p-go">Continue</button>
+      </form>
+      <p class="alt"><a href="#" id="p-out" style="color:var(--muted);font-weight:500">Cancel and sign out</a></p>
+    </div>
+
+    <!-- Step 3: cartoon avatar (optional) -->
+    <div id="avatar-step" hidden>
+      <h1>Create your avatar</h1>
+      <p class="sub">Make a cartoon of yourself. Other students will see it on your profile.</p>
+      <div id="av-prev" style="width:170px;height:170px;margin:14px auto;border-radius:50%;overflow:hidden;background:rgba(127,127,127,.15)"></div>
+      <button class="btn btn-gold btn-block" type="button" id="av-make">Create avatar</button>
+      <button class="btn btn-ghost btn-block" type="button" id="av-next" style="margin-top:10px">Skip for now</button>
+    </div>
+
+    <!-- Step 4: confirm Terms of Use + Privacy Policy (shown after the code, or after Google sign-in) -->
     <div id="consent-step" hidden>
       <div class="cs-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
       <h1>One last step</h1>
@@ -75,7 +108,7 @@
 </div>
 
 <script type="module">
-  import { onUser, isVerified, markVerified, logout, takeNext, consentOk, giveConsent } from "./auth.js?v=37";
+  import { onUser, isVerified, markVerified, logout, takeNext, consentOk, giveConsent, needsPassword, onboardDone, saveOnboarding, saveUserDoc } from "./auth.js?v=37";
 
   // ---- EmailJS settings ----
   const EMAILJS = {
@@ -153,7 +186,7 @@
     if (await sha(user.uid + ":" + entered) === rec.h) {
       markVerified(user);
       localStorage.removeItem(kOtp());
-      showConsent();                                   // step 2: confirm Terms + Privacy, then sign in
+      goNext();                                        // details, then Terms + Privacy
     } else {
       rec.tries++; write(kOtp(), rec);
       msg("Incorrect code. " + Math.max(MAX_ATTEMPTS - rec.tries, 0) + " attempt(s) left.");
@@ -175,11 +208,56 @@
 
   $("resend").addEventListener("click", () => sendCode(true));
 
-  // ---- step 2: consent (both boxes must be ticked) ----
+  // ---- step 2: details (password for Google sign-ins, date of birth, gender, class) ----
+  const pmsg = t => { $("pmsg").className = "msg err"; $("pmsg").textContent = t; };
+  let myGender = "", avCfg = null;
+  async function goNext() { if (await onboardDone(user)) showConsent(); else showProfile(); }
+  function showAvatar() {
+    $("profile-step").hidden = true; $("avatar-step").hidden = false;
+    document.title = "Create your avatar | Gyaan Hub";
+  }
+  $("av-make").addEventListener("click", async () => {
+    const m = await import("./avatar-maker.js");
+    m.openAvatarMaker({ cfg: avCfg, gender: myGender, onSave: async (png, cfg) => {
+      await saveUserDoc({ avatar: png, avatarCfg: cfg });
+      try { localStorage.setItem("gyaan_avatar_" + user.uid, png); localStorage.setItem("gyaan_avcfg_" + user.uid, JSON.stringify(cfg)); } catch (e) {}
+      avCfg = cfg;
+      $("av-prev").innerHTML = `<img src="${png}" alt="" style="width:100%;height:100%">`;
+      $("av-make").textContent = "Change avatar"; $("av-next").textContent = "Continue";
+    } });
+  });
+  $("av-next").addEventListener("click", () => showConsent());
+  function showProfile() {
+    clearInterval(timer);
+    $("otp-step").hidden = true; $("consent-step").hidden = true; $("profile-step").hidden = false;
+    $("p-who").textContent = user && user.email ? " (" + user.email + ")" : "";
+    $("p-pw").hidden = !needsPassword(user);
+    $("p-dob").max = new Date().toISOString().slice(0, 10);
+    document.title = "Complete your profile | Gyaan Hub";
+  }
+  $("pform").addEventListener("submit", async e => {
+    e.preventDefault();
+    const dob = $("p-dob").value, gender = $("p-gender").value, cls = $("p-class").value, pw = $("p-pass").value;
+    const age = (Date.now() - new Date(dob).getTime()) / 31557600000;
+    if (!dob || !(age >= 3 && age < 100)) return pmsg("Enter your correct date of birth.");
+    if (!gender) return pmsg("Select your gender.");
+    if (!cls) return pmsg("Select your class.");
+    if (needsPassword(user)) {
+      if (pw.length < 6) return pmsg("Password must be at least 6 characters.");
+      if (pw !== $("p-pass2").value) return pmsg("The two passwords do not match.");
+    }
+    $("p-go").disabled = true; $("p-go").textContent = "Please wait...";
+    try { myGender = gender; await saveOnboarding(user, { dob, gender, cls, password: needsPassword(user) ? pw : "" }); showAvatar(); }
+    catch (err) { pmsg(/requires-recent-login/.test(err.code || "") ? "Please sign in again, then try once more." : (/weak-password/.test(err.code || "") ? "Password is too weak." : "Could not save. Please try again.")); }
+    $("p-go").disabled = false; $("p-go").textContent = "Continue";
+  });
+  $("p-out").addEventListener("click", e => { e.preventDefault(); logout(); });
+
+  // ---- step 3: consent (both boxes must be ticked) ----
   const cmsg = t => { $("cmsg").className = "msg err"; $("cmsg").textContent = t; };
   function showConsent() {
     clearInterval(timer);
-    $("otp-step").hidden = true;
+    $("otp-step").hidden = true; $("profile-step").hidden = true; $("avatar-step").hidden = true;
     $("consent-step").hidden = false;
     $("c-who").textContent = user && user.email ? " as " + user.email : "";
     document.title = "Confirm to continue | Gyaan Hub";
@@ -207,7 +285,7 @@
     }
     user = u;
     if (isVerified(u)) {                               // already verified (Google / earlier code): only consent can be left
-      if (await consentOk(u)) location.href = takeNext(); else showConsent();
+      if (await consentOk(u)) location.href = takeNext(); else goNext();
       return;
     }
     $("sub").textContent = "Enter the code we emailed to " + u.email;

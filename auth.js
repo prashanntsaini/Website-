@@ -5,7 +5,7 @@ import {
   signInWithEmailAndPassword, createUserWithEmailAndPassword,
   GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, updateProfile,
   EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup,
-  updatePassword, verifyBeforeUpdateEmail, deleteUser
+  updatePassword, verifyBeforeUpdateEmail, deleteUser, linkWithCredential
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, collectionGroup, Timestamp, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot,
@@ -219,6 +219,25 @@ export function isVerified(user) {
 
 export function markVerified(user) {
   try { localStorage.setItem("gyaan_verified_" + user.uid, "1"); } catch (e) {}
+}
+
+// ---- first-time details: password (Google sign-ins), date of birth, gender, class ----
+// Asked once, before the Terms step. Saved only on the account (users/<uid>.onboard), not on the public profile.
+const obKey = u => "gyaan_onboard_" + ((u && (u.uid || u.email)) || "demo");
+export const needsPassword = u => !DEMO && !!u && !(u.providerData || []).some(p => p.providerId === "password");
+export async function onboardDone(user) {
+  if (DEMO || !user) return true;
+  try { if (localStorage.getItem(obKey(user)) === "1") return true; } catch (e) {}
+  try {
+    const d = await withTimeout(fsGetPath(["users", user.uid]), 4000);
+    if (d && d.onboard) { try { localStorage.setItem(obKey(user), "1"); } catch (e) {} return true; }
+  } catch (e) {}
+  return false;
+}
+export async function saveOnboarding(user, { dob, gender, cls, password }) {
+  if (password && needsPassword(user)) await linkWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  await fsSetPath(["users", user.uid], { onboard: { dob, gender, cls, ts: new Date().toISOString() } });
+  try { localStorage.setItem(obKey(user), "1"); } catch (e) {}
 }
 
 // ---- consent: Terms of Use + Privacy Policy ----

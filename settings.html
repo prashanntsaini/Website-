@@ -111,7 +111,7 @@
     <div class="panel" id="cp-panel">
       <h2>Community profile</h2>
       <p class="note">How other students see you on your profile and in chats.</p>
-      <div class="set-row" style="align-items:flex-start"><div class="grow"><b>Avatar</b><small>Or pick a ready-made avatar. Your photo above is used if you upload one.</small><div class="cm-presets" id="cp-pre" style="margin-top:8px"></div></div></div>
+      <div class="set-row" style="align-items:flex-start"><div class="grow"><b>Avatar</b><small>Create a cartoon avatar, or pick a ready-made one. Your photo above is used if you upload one.</small><button class="btn btn-gold" type="button" id="cp-make" style="margin-top:8px">🎨 Create / edit my avatar</button><div class="cm-presets" id="cp-pre" style="margin-top:8px"></div></div></div>
       <div class="set-row" style="align-items:flex-start"><div class="grow"><b>Username</b><small id="cp-user-hint">-</small></div><input class="set-input" id="cp-user" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" style="max-width:220px"></div>
       <div class="set-row" style="align-items:flex-start"><div class="grow"><b>Short bio</b><small>Max 160 characters.</small></div><textarea class="set-input" id="cp-bio" maxlength="160" rows="2" placeholder="e.g. Class 12, preparing for NEET" style="flex:1 1 240px;min-width:0"></textarea></div>
       <div class="set-row"><div class="grow"><b>Class / course</b><small>Used for course-wise rank.</small></div><select class="set-input" id="cp-course" style="max-width:220px"></select></div>
@@ -688,6 +688,17 @@
     if (st) cStats = st;
   }
   $("cp-pre").innerHTML = C.PRESETS.map(id => `<button type="button" data-p="${id}" aria-label="${id} avatar">${C.avatarHtml({ avatar: "preset:" + id }, "sm")}</button>`).join("");
+  $("cp-make").addEventListener("click", async () => {
+    if (!cProf) return;
+    let cfg = null; try { cfg = JSON.parse(localStorage.getItem("gyaan_avcfg_" + user.uid) || "null"); } catch (e) {}
+    const m = await import("./avatar-maker.js");
+    m.openAvatarMaker({ cfg, onSave: async (png, c) => {
+      await saveUserDoc({ avatar: png, avatarCfg: c });
+      try { localStorage.setItem(avKey(), png); localStorage.setItem("gyaan_avcfg_" + user.uid, JSON.stringify(c)); } catch (e) {}
+      await saveCommunity({ avatar: png });
+      paintAvatar(); paintCommunity(); flash("cp-msg", "Avatar saved.");
+    } });
+  });
   $("cp-pre").addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b || !cProf) return;
     try { await saveCommunity({ avatar: "preset:" + b.dataset.p }); paintCommunity(); flash("cp-msg", "Avatar saved."); } catch (err) { flash("cp-msg", cErr(err), "err"); }
