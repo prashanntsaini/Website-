@@ -34,9 +34,11 @@
   .ep-card{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px))}
   .ep-card button.row{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);font-size:16px;padding:14px 4px;cursor:pointer}
   .ep-card button.row.red{color:#ff6b6b}
-  .ep-pre{display:flex;flex-wrap:wrap;gap:10px;padding:12px 0}
-  .ep-pre button{background:none;border:2px solid transparent;border-radius:50%;padding:0;cursor:pointer}
-  .ep-pre button.on{border-color:var(--gold)}
+  .ep-card{max-height:88vh;overflow-y:auto}
+  .ep-pre{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:12px 0}
+  .ep-pre button{background:none;border:2px solid transparent;border-radius:50%;padding:0;cursor:pointer;aspect-ratio:1;overflow:hidden}
+  .ep-pre button svg{display:block;width:100%;height:100%}
+  .ep-pre button:active{border-color:var(--gold)}
 </style>
 </head>
 <body class="st-page">
@@ -61,7 +63,7 @@
 
 <div class="ep-sheet" id="ep-sheet" hidden><div class="ep-card">
   <button class="row" id="s-up" type="button">📷 Upload photo</button>
-  <button class="row" id="s-make" type="button">🎨 Create / edit cartoon avatar</button>
+  <button class="row" id="s-make" type="button">🎨 Create / edit my avatar</button>
   <div style="font-size:13px;color:var(--muted);padding-top:10px">Or pick a ready-made avatar</div>
   <div class="ep-pre" id="s-pre"></div>
   <button class="row red" id="s-rm" type="button">Remove picture</button>
@@ -105,7 +107,7 @@
     $("f-course").innerHTML = '<option value="">Not set</option>' + C.COURSES.map(c => `<option ${C.sameCourse(c, stats.course) ? "selected" : ""}>${c}</option>`).join("");
     const ob = ud.onboard || {};
     $("f-dob").max = new Date().toISOString().slice(0, 10); $("f-dob").value = ob.dob || ""; $("f-gender").value = ob.gender || "";
-    $("s-pre").innerHTML = C.PRESETS.map(id => `<button type="button" data-p="${id}" aria-label="${id} avatar">${C.avatarHtml({ avatar: "preset:" + id }, "sm")}</button>`).join("");
+    setTimeout(mk, 600);   // load the avatar studio in the background so it opens instantly
     $("ep-done").disabled = false;
   });
 
@@ -132,7 +134,13 @@
 
   /* ---------- picture / avatar sheet ---------- */
   const sheet = $("ep-sheet"), open = on => { sheet.hidden = !on; };
-  $("ep-pic").addEventListener("click", () => open(true));
+  let M = null; const mk = () => M || (M = import("./avatar-maker.js?v=38"));
+  async function fillPre() {
+    const box = $("s-pre"); if (box.dataset.done) return;
+    const m = await mk(); box.dataset.done = "1";
+    box.innerHTML = m.presetCfgs().map((c, i) => `<button type="button" data-i="${i}" aria-label="Avatar ${i + 1}">${m.avatarThumb(c)}</button>`).join("");
+  }
+  $("ep-pic").addEventListener("click", () => { open(true); fillPre(); });
   $("s-close").addEventListener("click", () => open(false));
   sheet.addEventListener("click", e => { if (e.target === sheet) open(false); });
   async function setPic(png, usersToo, cfg) {
@@ -149,7 +157,7 @@
   $("s-make").addEventListener("click", async () => {
     open(false);
     let cfg = null; try { cfg = JSON.parse(localStorage.getItem("gyaan_avcfg_" + user.uid) || "null"); } catch (e) {}
-    const m = await import("./avatar-maker.js");
+    const m = await mk();
     m.openAvatarMaker({ cfg: cfg || ud.avatarCfg || null, gender: (ud.onboard || {}).gender, onSave: async (png, c) => {
       try { localStorage.setItem("gyaan_avcfg_" + user.uid, JSON.stringify(c)); } catch (e) {}
       await setPic(png, true, c); say("Avatar saved.", "ok");
@@ -157,7 +165,11 @@
   });
   $("s-pre").addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b) return;
-    try { open(false); await setPic("preset:" + b.dataset.p, false); say("Avatar saved.", "ok"); } catch (err) { say(errT(err), "err"); }
+    try {
+      open(false); say("Saving avatar..."); const m = await mk(), cfg = m.presetCfg(+b.dataset.i), png = await m.avatarPng(cfg);
+      try { localStorage.setItem("gyaan_avcfg_" + user.uid, JSON.stringify(cfg)); } catch (x) {}
+      await setPic(png, true, cfg); say("Avatar saved.", "ok");
+    } catch (err) { say(errT(err), "err"); }
   });
   $("s-rm").addEventListener("click", async () => {
     try { open(false); await saveUserDoc({ avatar: "" }); try { localStorage.removeItem(avKey()); } catch (e) {} await setPic("", false); say("Picture removed.", "ok"); }

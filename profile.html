@@ -529,7 +529,7 @@
     const act = b.dataset.act, id = b.dataset.id;
     try {
       if (act === "menu") pop.classList.toggle("open");
-      else if (act === "edit") location.href = "settings.html#account";
+      else if (act === "edit") location.href = "edit-profile.html";
       else if (act === "share") { if (pop) pop.classList.remove("open"); await C.shareProfile(prof, uid); }
       else if (act === "viewpic") { if (pop) pop.classList.remove("open"); C.viewPhoto(prof); }
       else if (act === "topmenu") $("tpop").classList.toggle("open");
@@ -605,7 +605,7 @@
       isMe = uid === user.uid;
       await load();
       if (params.get("reel")) openReel(params.get("reel"));
-      if (isMe && (r.created || params.get("welcome"))) { location.replace("settings.html#account"); }
+      if (isMe && (r.created || params.get("welcome"))) { location.replace("edit-profile.html"); }
     } catch (e) {
       $("app").innerHTML = `<div class="panel cm-lock"><div class="big">${ic("warning")}</div><h2>Could not load</h2><p class="cm-sub">${esc(C.errText(e))}</p></div>`;
     }
