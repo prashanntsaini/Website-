@@ -42,6 +42,7 @@
 <script src="theme.js?v=37"></script>
 <script src="icons.js?v=37"></script>
 <link rel="stylesheet" href="chat-ui.css?v=1">
+<style>.spin-c{display:inline-block;width:32px;height:32px;border-radius:50%;border:3px solid rgba(127,127,127,.3);border-top-color:currentColor;animation:spin-c .8s linear infinite}@keyframes spin-c{to{transform:rotate(360deg)}}</style>
 </head>
 <body class="msg-page">
 <header class="nav">
@@ -199,8 +200,10 @@
     // the chat covers the whole screen straight away; the details are filled in as they arrive
     $("chat").classList.add("in-conv"); document.body.classList.add("msg-in-conv");
     stopBg(); $("conv").classList.remove("has-bg"); $("conv").style.background = "";
-    $("conv").innerHTML = `<div class="cm-conv-head ig-head"><button class="ig-hb cm-back" id="back0" type="button" aria-label="Back">${backIc}</button></div><div class="cm-msgs"><div class="cm-empty">Opening chat...</div></div>`;
+    $("conv").innerHTML = `<div class="cm-conv-head ig-head"><button class="ig-hb cm-back" id="back0" type="button" aria-label="Back">${backIc}</button></div><div class="cm-msgs"><div class="cm-empty"><span class="spin-c" role="status" aria-label="Loading"></span></div></div>`;
     $("back0").addEventListener("click", closeConv);
+    // show the saved copy of this chat at once (read only until the live chat is ready)
+    try { const h = localStorage.getItem("gyaan_cache_view_" + me.uid + "_" + otherUid); if (h) { const b = $("conv").querySelector(".cm-msgs"); b.innerHTML = h; b.style.pointerEvents = "none"; b.scrollTop = b.scrollHeight; } } catch (e) {}
     let prof, chatDoc = null;
     if (isG) {
       chatDoc = await C.A.fsGetPath(["chats", otherUid]).catch(() => null);
@@ -216,7 +219,7 @@
     msgs = []; watchBg();
     let blocked = false, exists = true, can = { ok: true };
     if (!isG) {
-      const r = await Promise.all([C.isBlocked(me.uid, otherUid), C.chatExists(cur.cid)]); blocked = r[0]; exists = r[1];
+      const r = await Promise.all([C.isBlocked(me.uid, otherUid), (chatsRaw || []).some(c => c.id === cur.cid) || C.chatExists(cur.cid)]); blocked = r[0]; exists = r[1];
       can = blocked ? { ok: false, why: "You blocked this student." } : await C.canMessage(me.uid, otherUid, prof).catch(() => ({ ok: true }));
     }
     fitChat();
@@ -234,10 +237,11 @@
         ${can.ok ? `<button class="ig-hb" id="call-a" type="button" aria-label="Voice call" title="Voice call">${ic("call")}</button><button class="ig-hb" id="call-v" type="button" aria-label="Video call" title="Video call">${ic("video")}</button>` : ""}
         <div class="cm-menu"><button class="ig-hb" id="menu" type="button" aria-label="More options">${ic("more")}</button>
           <div class="cm-menu-pop" id="pop">${can.ok ? `<button id="m-call-a" type="button">${ic("call")} Voice call</button><button id="m-call-v" type="button">${ic("video")} Video call</button>` : ""}<button id="m-profile" type="button">${ic("user")} View profile</button><button id="m-pic" type="button">${ic("image")} View profile picture</button><button id="m-share" type="button">${ic("share")} Share profile</button><button id="m-bg" type="button">${ic("sparkles")} Chat background</button><button id="m-clear" type="button">${ic("trash")} Delete chat for me</button><button id="m-report" type="button">${ic("flag")} Report</button><button id="m-block" type="button">${ic(blocked ? "check" : "ban")} ${blocked ? "Unblock" : "Block"}</button></div></div></div>`;
+    const saved = localStorage.getItem("gyaan_cache_view_" + me.uid + "_" + otherUid);
     $("conv").innerHTML = `
       ${head}
       ${isG ? '<div class="gc-banner" id="gc-banner" hidden></div>' : ""}
-      <div class="cm-msgs" id="msgs"><div class="cm-empty">${exists ? "Loading..." : "Say hello 👋 Ask a study doubt or share notes."}</div></div>
+      <div class="cm-msgs" id="msgs"><div class="cm-empty">${exists ? '<span class="spin-c" role="status" aria-label="Loading"></span>' : "Say hello 👋 Ask a study doubt or share notes."}</div></div>
       ${can.ok ? `<div class="mx-replybar" id="replybar" hidden></div><div class="cm-pend" id="pend" hidden></div>
         <div class="cm-compose ig" id="compose">
           <button class="ig-cam" id="cam" type="button" aria-label="Take a photo">${ic("camera")}</button>
@@ -248,6 +252,7 @@
         </div>`
                : `<div class="cm-compose"><div class="cm-msg" style="margin:0;flex:1;text-align:center">${esc(can.why || "You cannot message this student.")}</div></div>`}`;
     $("back").addEventListener("click", closeConv);
+    if (saved && exists) { $("msgs").innerHTML = saved; $("msgs").scrollTop = $("msgs").scrollHeight; }
     $("menu").addEventListener("click", e => { e.stopPropagation(); $("pop").classList.toggle("open"); });
     const closePop = () => { const p = $("pop"); if (p) p.classList.remove("open"); };
     if (isG) {
@@ -315,6 +320,7 @@
       cur.more = rows.length >= lim;
       msgs = rows.filter(visible).sort((a, b) => (a.ts || 0) - (b.ts || 0));
       paintMsgs();
+      try { const b = $("msgs"); if (b && msgs.length) localStorage.setItem("gyaan_cache_view_" + me.uid + "_" + cur.uid, b.innerHTML); else localStorage.removeItem("gyaan_cache_view_" + me.uid + "_" + cur.uid); } catch (e) {}
       markIfSeen();
       const lc = [...msgs].reverse().find(x => x.call && x.call.group);
       if (cur.group && lc && cur.gcSeen !== lc.id + lc.call.status) { cur.gcSeen = lc.id + lc.call.status; checkGc(); }
