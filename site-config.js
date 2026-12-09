@@ -5,7 +5,7 @@ window.SITE_CONFIG = {
   adsEnabled: true,                         // false = turn off ALL ads (banner + popunder) from ads.js
   defaultName: "Gyaan Hub",                 // name used in the HTML files (do not change unless you edit every page)
   defaultLogo: "G",                         // letter / emoji shown in the round logo
-  contactPlaceholder: "your-email@example.com",   // placeholder inside privacy/terms, replaced by the Admin > Site contact e-mail
+  contactPlaceholder: "gyaaanhub@gmail.com",   // placeholder inside privacy/terms, replaced by the Admin > Site contact e-mail
 
   // OPTIONAL: Google Drive API key (Drive API must be enabled for that key in Google Cloud).
   // If you fill this, PDFs stored on Google Drive open in the sharp built-in viewer.

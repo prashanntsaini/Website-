@@ -1,7 +1,7 @@
 /* Gyaan Hub - tiny classic script (runs in <head>) : theme before paint + site name/logo */
 (function () {
   var C = window.SITE_CONFIG || {};
-  var DEF = C.defaultName || "Gyaan Hub", DEF_LOGO = C.defaultLogo || "G", PH = C.contactPlaceholder || "your-email@example.com";
+  var DEF = C.defaultName || "Gyaan Hub", DEF_LOGO = C.defaultLogo || "G", PH = C.contactPlaceholder || "gyaaanhub@gmail.com";
   var de = document.documentElement;
   function read(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   var prefs = read("gyaan_prefs") || {};

@@ -260,6 +260,8 @@
         <div class="field"><label for="sub-note" id="sub-note-l">Payment reference</label><input id="sub-note" maxlength="120" placeholder="UPI transaction ID (UTR)"></div>
         <div class="acts"><button class="btn btn-gold" id="sub-online" type="button" style="display:none">Pay online</button><button class="btn btn-gold" id="sub-send">Send request</button><button class="btn btn-ghost" id="sub-cancel">Cancel</button></div>
       </div>
+      <button class="btn btn-ghost" id="sub-refund" type="button" style="display:none">Cancel plan and get refund</button>
+      <small id="sub-refund-note" style="display:none;color:var(--muted)">Full refund within 3 days of online payment, one time per account.</small>
       <div class="inline-msg" id="sub-msg"></div>
       <small id="sub-help" style="color:var(--muted);display:block;margin-top:8px"></small>
     </div>
@@ -291,7 +293,7 @@
   import { t, applyI18n, lang } from "./i18n.js?v=37";
   import { squareAvatar } from "./media.js?v=37";
   import * as SUB from "./sub.js?v=37";
-  import * as BE from "./backend-client.js?v=37";
+  import * as BE from "./backend-client.js?v=38";
   import { loadSite } from "./auth.js?v=37";
   import * as C from "./community.js?v=37";
   import { getGoal, setGoal, GOAL_OPTIONS } from "./stats.js?v=37";
@@ -617,6 +619,19 @@
       const r = await BE.payForPlan(picked);
       await afterGrant();
       flash("sub-msg", "Payment received. Your blue tick is on until " + SUB.fmtDate(r.until) + ".");
+    } catch (err) { flash("sub-msg", friendly(err), "err"); }
+    busy(b, false);
+  });
+  if (BE.backendReady) { $("sub-refund").style.display = ""; $("sub-refund-note").style.display = "block"; }
+  $("sub-refund").addEventListener("click", async () => {
+    const b = $("sub-refund");
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to confirm"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Cancel plan and get refund"; }, 5000); return; }
+    delete b.dataset.sure; b.textContent = "Cancel plan and get refund";
+    try {
+      if (isDemo()) throw new Error("Not available in demo mode.");
+      busy(b, true); flash("sub-msg", "Processing refund...");
+      await BE.cancelAndRefund(); await afterGrant();
+      flash("sub-msg", "Refund started. The money reaches your account in a few working days.");
     } catch (err) { flash("sub-msg", friendly(err), "err"); }
     busy(b, false);
   });

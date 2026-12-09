@@ -56,3 +56,5 @@ export async function payForPlan(plan) {
     rzp.open();
   });
 }
+
+export const cancelAndRefund = () => call("/api/pay/cancel");   // -> {ok}
