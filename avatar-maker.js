@@ -26,6 +26,6 @@ function svgToPng(svgText) {
 }
 export const avatarPng = cfg => svgToPng(fullSvg(cfg, { view: HEAD, size: 256, bg: true }));
 export function openAvatarMaker({ cfg, gender, onSave } = {}) {
-  return openStudio({ cfg, gender, save: async c => { const png = await avatarPng(c); await onSave(png, c); } });
+  return openStudio({ cfg, gender, save: async (c, preview3D) => { const png = preview3D && preview3D.startsWith("data:image/png") ? preview3D : await avatarPng(c); await onSave(png, c); } });
 }
 export { fullSvg };
