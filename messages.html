@@ -135,7 +135,9 @@
   // The chat list is a live listener: Firestore sends only the chats that changed, nothing is re-read while it is quiet.
   function watchList() {
     if (unsubList) return;
-    unsubList = C.A.fsWatchWhere("chats", [["participants", "array-contains", me.uid]], rows => {
+    // show the last saved list at once (not tappable until live data arrives)
+    if (!chatsRaw) try { const h = localStorage.getItem("gyaan_cache_list_" + me.uid); if (h) { $("list").innerHTML = h; $("list").style.pointerEvents = "none"; } } catch (e) {}
+    unsubList = (C.A.fsWatchChatsCached ? (cb, er) => C.A.fsWatchChatsCached(me.uid, cb, er) : (cb, er) => C.A.fsWatchWhere("chats", [["participants", "array-contains", me.uid]], cb, er))(rows => {
       chatsRaw = rows.filter(c => c.lastTs > 0).sort((a, b) => b.lastTs - a.lastTs);
       if (firstResolve) { firstResolve(); firstResolve = null; }
       loadList();
@@ -156,6 +158,8 @@
       const ava = g ? `<span class="lp">${C.groupAvatarHtml(p, "sm")}</span>` : `<span class="lp act-wrap" data-lp="${esc(o)}">${C.avatarHtml(p, "sm")}${PR.dot(o)}</span>`;
       return `<div class="cm-row ${cur && cur.uid === o ? "on" : ""} ${un ? "unread" : ""}" data-open="${esc(o)}">${ava}<div class="grow"><b>${esc(p.name)}${g ? "" : C.tk(o)}</b><small data-keep>${pre}${esc(c.lastText || "")}</small></div><span class="cm-time">${ago(c.lastTs)}</span>${un ? '<span class="cm-dot"></span>' : ""}</div>`;
     }).join("") : `<div class="empty">No conversations yet. Tap the people icon to make a group.</div>`;
+    $("list").style.pointerEvents = "";
+    try { localStorage.setItem("gyaan_cache_list_" + me.uid, $("list").innerHTML); } catch (e) {}
     // green dots: read the presence of the 10 newest people (cached, at most every 3 minutes), repaint once if something changed
     PR.warm(chats.filter(c => !C.isGroup(c)).map(c => C.otherOf(c, me.uid))).then(ch => { if (ch && seq === listSeq) loadList(); }).catch(() => {});
   }
@@ -306,7 +310,7 @@
     if (unsub) unsub();
     const cid = cur.cid; if (!cur.lim) cur.lim = PAGE;
     const lim = cur.lim;
-    const u1 = C.A.fsWatchColLast(["chats", cid, "messages"], lim, rows => {
+    const u1 = (C.A.fsWatchColCached || C.A.fsWatchColLast)(["chats", cid, "messages"], lim, rows => {
       if (!cur || cur.cid !== cid) return;
       cur.more = rows.length >= lim;
       msgs = rows.filter(visible).sort((a, b) => (a.ts || 0) - (b.ts || 0));

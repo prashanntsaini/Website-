@@ -8,7 +8,7 @@ import {
   updatePassword, verifyBeforeUpdateEmail, deleteUser
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot,
+  getFirestore, collection, collectionGroup, Timestamp, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot,
   query, where, orderBy, limit, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -662,6 +662,66 @@ export function fsWatchCol(path, cb, onErr) {
 export function fsWatchColLast(path, n, cb, onErr) {
   if (DEMO) return () => {};
   return onSnapshot(query(collection(getDb(), ...path), orderBy("ts", "desc"), limit(n)), s => cb(s.docs.map(x => ({ id: x.id, ...x.data() }))), e => { if (onErr) onErr(e); });
+}
+
+// Same as above, but messages stay in the browser: only new / edited / deleted ones (newer updatedAt) are read again.
+export function fsWatchColCached(path, n, cb, onErr) {
+  if (DEMO) return () => {};
+  const key = "gyaan_cache_msg_" + (auth.currentUser?.uid || "") + "_" + path.join("_");
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  // full reload if no cache, bigger page asked, or cache older than 7 days
+  if (!c || !c.since || c.n < n || Date.now() - c.at > 7 * 86400000) c = null;
+  const map = new Map((c ? c.rows : []).map(r => [r.id, r]));
+  let since = c ? c.since : null, at = c ? c.at : Date.now();
+  const top = () => [...map.values()].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, n);
+  if (c) cb(top());
+  const col = collection(getDb(), ...path);
+  const q = since ? query(col, where("updatedAt", ">", new Timestamp(since[0], since[1])), orderBy("updatedAt"))
+                  : query(col, orderBy("ts", "desc"), limit(n));
+  return onSnapshot(q, s => {
+    s.docs.forEach(d => {
+      const { updatedAt: u, ...data } = d.data();
+      map.set(d.id, { id: d.id, ...data });
+      if (u && !d.metadata.hasPendingWrites && (!since || u.seconds > since[0] || (u.seconds === since[0] && u.nanoseconds > since[1]))) since = [u.seconds, u.nanoseconds];
+    });
+    const rows = top();
+    cb(rows);
+    if (!s.metadata.fromCache) try { localStorage.setItem(key, JSON.stringify({ n, at, since, rows })); } catch (e) {}
+  }, e => { if (onErr) onErr(e); });
+}
+
+// Chat list: saved in the browser, only chats changed since last time are read. Needs one composite index.
+export function fsWatchChatsCached(uid, cb, onErr) {
+  if (DEMO) return () => {};
+  const key = "gyaan_cache_chats_" + uid;
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  if (!c || !c.since || Date.now() - c.at > 86400000) c = null;   // full reload once a day
+  const map = new Map((c ? c.rows : []).map(r => [r.id, r]));
+  let since = c ? c.since : null, stop = null, dead = false;
+  const at = c ? c.at : Date.now();
+  const col = collection(getDb(), "chats"), mine = where("participants", "array-contains", uid);
+  const listen = delta => {
+    const q = delta ? query(col, mine, where("updatedAt", ">", new Timestamp(since[0], since[1])), orderBy("updatedAt")) : query(col, mine);
+    stop = onSnapshot(q, s => {
+      if (!delta) map.clear();
+      s.docs.forEach(d => {
+        const { updatedAt: u, ...data } = d.data();
+        map.set(d.id, { id: d.id, ...data });
+        if (u && !d.metadata.hasPendingWrites && (!since || u.seconds > since[0] || (u.seconds === since[0] && u.nanoseconds > since[1]))) since = [u.seconds, u.nanoseconds];
+      });
+      const rows = [...map.values()];
+      cb(rows);
+      if (!s.metadata.fromCache) try { localStorage.setItem(key, JSON.stringify({ at, since, rows })); } catch (e) {}
+    }, e => {
+      if (delta && !dead && e.code === "failed-precondition") { console.warn(e.message); since = null; listen(false); }   // index not made yet
+      else if (onErr) onErr(e);
+    });
+  };
+  if (c) cb([...map.values()]);
+  listen(!!c);
+  return () => { dead = true; if (stop) stop(); };
 }
 
 // Live listener on a query (used for incoming calls). Returns an unsubscribe function.

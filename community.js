@@ -156,8 +156,11 @@ export async function changeUsername(user, wanted) {
 const PC = {};
 export async function getProfile(uid, fresh = false) {
   if (!fresh && PC[uid]) return PC[uid];
+  // names/photos are kept in the browser for 1 day, so each page open does not read them again
+  const key = "gyaan_cache_prof_" + uid;
+  if (!fresh) try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < 86400000) return (PC[uid] = c.p); } catch (e) {}
   const p = await A.fsGetPath(["profiles", uid]);
-  if (p) PC[uid] = p;
+  if (p) { PC[uid] = p; try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), p })); } catch (e) {} }
   return p;
 }
 export async function getStats(uid) { try { return await A.fsGetPath(["profileStats", uid]); } catch (e) { return null; } }
