@@ -1,7 +1,11 @@
-/* Gyaan Hub - cartoon avatar maker.
+/* Gyaan Hub - avatar maker.
+   Main editor = full-body "studio" (avatar-full.js): stage + Fashion / Wardrobe / Avatar bottom sheet, our own SVG art, works offline.
+   The older Cartoon (DiceBear) and Simple heads below are kept only so avatars saved earlier still render and re-save.
+   Older notes:
    "Cartoon" = Avataaars art by Pablo Stanley (free for personal and commercial use), drawn by the DiceBear API (needs internet).
    "Simple" = our own flat drawing (works offline).
    openAvatarMaker({ cfg, gender, onSave(pngDataUrl, cfg) })  - the result is a small PNG, same as a profile photo. */
+import { openStudio, fullSvg } from "./avatar-full.js";
 const SKIN = ["#ffe0c7", "#f5cba7", "#e0ac7e", "#c68642", "#a0643a", "#6f4326"];
 const HAIRC = ["#1b1b1b", "#4a2c1a", "#7b4a26", "#d9b35b", "#a8431f", "#9aa0a6", "#2f5fd0", "#e0559b"];
 const OUTC = ["#2f6fed", "#e5484d", "#2fa36b", "#f2b01e", "#8b5cf6", "#111827", "#f4f4f5", "#ec7ab8"];
@@ -122,61 +126,13 @@ function svgToPng(svgText) {
 }
 
 export function avatarPng(cfg) {
+  if (cfg && cfg.kind === "full") return svgToPng(fullSvg(cfg, { view: [35, 40, 230, 230], size: 256, bg: true }));
   if (cfg && cfg.kind === "dice") return diceSvg(cfg).then(svgToPng);
   return svgToPng(avatarSvg(cfg));
 }
 
 export function openAvatarMaker({ cfg, gender, onSave } = {}) {
-  const isSimple = !!cfg && (cfg.kind === "simple" || (!cfg.kind && cfg.hairC !== undefined && cfg.top === undefined));
-  let mode = isSimple ? "simple" : "dice";
-  let cs = Object.assign(randomCfg(gender), isSimple ? cfg : {}), cd = Object.assign(randomDice(gender), !isSimple && cfg ? cfg : {});
-  cs.kind = "simple"; cd.kind = "dice";
-  let tab = "skin", seq = 0, ready = false;
-  const ov = document.createElement("div");
-  ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;font-family:inherit";
-  ov.innerHTML = `<div style="background:var(--card,#1c1c24);color:var(--text,#fff);width:100%;max-width:480px;max-height:96vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))">
-    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Create your avatar</b><button type="button" id="am-x" aria-label="Close" style="background:none;border:0;color:inherit;font-size:22px">✕</button></div>
-    <div id="am-mode" style="display:flex;gap:8px;margin:10px 0 0"></div>
-    <div id="am-pv" style="width:190px;height:190px;margin:12px auto;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(127,127,127,.15)"></div>
-    <div id="am-tabs" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div>
-    <div id="am-opts" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-height:48px"></div>
-    <div id="am-err" style="color:#ff6b6b;font-size:13px;min-height:16px"></div>
-    <div style="display:flex;gap:8px"><button type="button" id="am-rnd" class="btn btn-ghost" style="flex:1">🎲 Shuffle</button><button type="button" id="am-save" class="btn btn-gold" style="flex:1">Save avatar</button></div>
-    <div style="font-size:11px;color:var(--muted,#999);margin-top:10px;text-align:center">Cartoon art: Avataaars by Pablo Stanley, via DiceBear.</div></div>`;
-  document.body.appendChild(ov);
-  const $ = id => ov.querySelector("#" + id);
-  const pill = (on, inner, extra = "") => `<button type="button" style="border:2px solid ${on ? "#f2b01e" : "rgba(127,127,127,.35)"};background:${on ? "rgba(242,176,30,.15)" : "transparent"};color:inherit;border-radius:999px;padding:7px 13px;font-size:14px;${extra}">${inner}</button>`;
-  const tabs = () => mode === "dice" ? DTABS.filter(t => t[0] !== "gfx" || D.clothes[cd.clothes] === "graphicShirt") : TABS;
-  async function preview() {
-    const my = ++seq;
-    if (mode === "simple") { $("am-pv").innerHTML = avatarSvg(cs); ready = true; return; }
-    ready = false; $("am-pv").innerHTML = '<span style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(127,127,127,.3);border-top-color:currentColor;animation:am-s .8s linear infinite;display:inline-block"></span><style>@keyframes am-s{to{transform:rotate(360deg)}}</style>';
-    $("am-err").textContent = "";
-    try { const t = await diceSvg(cd); if (my !== seq) return; $("am-pv").innerHTML = t.replace(/<svg /, '<svg style="width:100%;height:100%" '); ready = true; }
-    catch (e) { if (my !== seq) return; $("am-pv").innerHTML = '<span style="font-size:13px;padding:14px;text-align:center">Cartoon avatars need internet</span>'; $("am-err").textContent = "Could not load the cartoon art. Check your internet, or switch to Simple."; }
-  }
-  function paint(redraw = true) {
-    const c = mode === "dice" ? cd : cs, tt = tabs();
-    if (!tt.some(t => t[0] === tab)) tab = tt[0][0];
-    $("am-mode").innerHTML = pill(mode === "dice", "Cartoon", "flex:1").replace("<button", '<button data-m="dice"') + pill(mode === "simple", "Simple", "flex:1").replace("<button", '<button data-m="simple"');
-    $("am-tabs").innerHTML = tt.map(t => pill(t[0] === tab, t[1], "white-space:nowrap").replace("<button", `<button data-t="${t[0]}"`)).join("");
-    const pal = mode === "dice" ? DPAL[tab] : PAL[tab];
-    $("am-opts").innerHTML = pal ? pal.map((col, i) => `<button type="button" data-i="${i}" aria-label="Option ${i + 1}" style="width:38px;height:38px;border-radius:50%;background:${col[0] === "#" ? col : "#" + col};border:3px solid ${c[tab] === i ? "#f2b01e" : "rgba(127,127,127,.4)"}"></button>`).join("") :
-      (mode === "dice" ? D[tab].map(pretty) : OPTS[tab]).map((n, i) => pill(c[tab] === i, n).replace("<button", `<button data-i="${i}"`)).join("");
-    if (redraw) preview();
-  }
-  ov.addEventListener("click", async e => {
-    const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.m) { mode = t.dataset.m; paint(); }
-    else if (t.dataset.t) { tab = t.dataset.t; paint(false); }
-    else if (t.dataset.i !== undefined) { (mode === "dice" ? cd : cs)[tab] = +t.dataset.i; paint(); }
-    else if (t.id === "am-x") ov.remove();
-    else if (t.id === "am-rnd") { if (mode === "dice") cd = randomDice(gender); else { cs = randomCfg(gender); cs.kind = "simple"; } paint(); }
-    else if (t.id === "am-save") {
-      t.disabled = true; t.textContent = "Saving...";
-      try { const c = mode === "dice" ? cd : cs; const png = await avatarPng(c); await onSave(png, c); ov.remove(); }
-      catch (err) { $("am-err").textContent = mode === "dice" ? "Could not save the cartoon avatar. Check your internet, or use Simple." : "Could not save. Please try again."; t.disabled = false; t.textContent = "Save avatar"; }
-    }
-  });
-  paint();
+  /* old cartoon / simple configs open as a fresh full-body avatar */
+  return openStudio({ cfg: cfg && cfg.kind === "full" ? cfg : null, gender, save: async c => { const png = await avatarPng(c); await onSave(png, c); } });
 }
+export { fullSvg };
