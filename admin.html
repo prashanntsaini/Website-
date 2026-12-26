@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=43"></script>
+  <script src="clean-url.js?v=44"></script>
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
@@ -29,12 +29,12 @@
 <meta name="twitter:title" content="Admin Panel | Gyaan Hub">
 <meta name="twitter:description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="style.css?v=44">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=43"></script>
-<script src="theme.js?v=43"></script>
-<script src="icons.js?v=43"></script>
+<script src="site-config.js?v=44"></script>
+<script src="theme.js?v=44"></script>
+<script src="icons.js?v=44"></script>
 </head>
 <body>
 <header class="nav">
@@ -168,6 +168,31 @@ question,A,B,C,D,answer
       <!-- Site -->
       <section id="tab-site" style="padding:0;display:none">
         <div class="panel">
+          <h2>Home banner (up to 4 images)</h2>
+          <p class="sub" style="margin-bottom:16px">Shown on the Home page and Dashboard. Wide pictures (16:7, for example 1280 x 560) fit best.</p>
+          <div class="field bn-slot"><label>Banner 1</label><img class="bn-prev" alt="" hidden style="width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:12px;margin-bottom:8px">
+            <input type="file" accept="image/*" class="bn-file">
+            <input class="bn-title" maxlength="40" placeholder="New specials" style="margin-top:8px">
+            <input class="bn-link" maxlength="200" placeholder="Link (optional), e.g. tests.html" style="margin-top:8px">
+            <button type="button" class="btn btn-ghost btn-sm bn-del" style="margin-top:8px">Remove image</button></div>
+          <div class="field bn-slot"><label>Banner 2</label><img class="bn-prev" alt="" hidden style="width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:12px;margin-bottom:8px">
+            <input type="file" accept="image/*" class="bn-file">
+            <input class="bn-title" maxlength="40" placeholder="Trending" style="margin-top:8px">
+            <input class="bn-link" maxlength="200" placeholder="Link (optional), e.g. tests.html" style="margin-top:8px">
+            <button type="button" class="btn btn-ghost btn-sm bn-del" style="margin-top:8px">Remove image</button></div>
+          <div class="field bn-slot"><label>Banner 3</label><img class="bn-prev" alt="" hidden style="width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:12px;margin-bottom:8px">
+            <input type="file" accept="image/*" class="bn-file">
+            <input class="bn-title" maxlength="40" placeholder="New tests" style="margin-top:8px">
+            <input class="bn-link" maxlength="200" placeholder="Link (optional), e.g. tests.html" style="margin-top:8px">
+            <button type="button" class="btn btn-ghost btn-sm bn-del" style="margin-top:8px">Remove image</button></div>
+          <div class="field bn-slot"><label>Banner 4</label><img class="bn-prev" alt="" hidden style="width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:12px;margin-bottom:8px">
+            <input type="file" accept="image/*" class="bn-file">
+            <input class="bn-title" maxlength="40" placeholder="Offer / notice" style="margin-top:8px">
+            <input class="bn-link" maxlength="200" placeholder="Link (optional), e.g. tests.html" style="margin-top:8px">
+            <button type="button" class="btn btn-ghost btn-sm bn-del" style="margin-top:8px">Remove image</button></div>
+          <button class="btn btn-gold" id="bn-save" type="button">Save banner</button>
+        </div>
+        <div class="panel">
           <h2>Site settings</h2>
           <p class="sub" style="margin-bottom:16px">Change the website name any time. It updates the menu, page titles, footer, policies and e-mails sent from the site (as <code>site_name</code>).</p>
           <div class="field"><label for="st-name">Website name</label><input id="st-name" maxlength="40" placeholder="Gyaan Hub"></div>
@@ -201,14 +226,15 @@ question,A,B,C,D,answer
 </main>
 
 <script type="module">
-  import { protectPage, adminDiag, fsList, fsRecent, fsSave, fsDelete, fsGroup, toMs, loadSite, saveSite } from "./auth.js?v=43";
-  import { isSafeUrl, normalizeImgUrl } from "./player-utils.js?v=43";
-  import { parseQuestions } from "./qimport.js?v=43";
-  import { uploadQuestionImage, hydrate, initLightbox } from "./media.js?v=43";
+  import { protectPage, adminDiag, fsList, fsRecent, fsSave, fsDelete, fsGroup, toMs, loadSite, saveSite, saveBanner, fsGetPath } from "./auth.js?v=44";
+  import { compressImage } from "./media.js?v=44";
+  import { isSafeUrl, normalizeImgUrl } from "./player-utils.js?v=44";
+  import { parseQuestions } from "./qimport.js?v=44";
+  import { uploadQuestionImage, hydrate, initLightbox } from "./media.js?v=44";
   initLightbox();
-  import { materials as sample } from "./materials.js?v=43";
-  import * as SUB from "./sub.js?v=43";
-  import * as C from "./community.js?v=43";
+  import { materials as sample } from "./materials.js?v=44";
+  import * as SUB from "./sub.js?v=44";
+  import * as C from "./community.js?v=44";
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -225,7 +251,7 @@ question,A,B,C,D,answer
     ["materials", "tests", "results", "logins", "subs", "site"].forEach(n => $("tab-" + n).style.display = n === b.dataset.t ? "block" : "none");
     if (b.dataset.t === "results") loadResults();
     if (b.dataset.t === "logins") loadLogins();
-    if (b.dataset.t === "site") loadSiteForm();
+    if (b.dataset.t === "site") { loadSiteForm(); loadBannerForm(); }
     if (b.dataset.t === "subs") loadSubs();
   });
 
@@ -523,6 +549,31 @@ question,A,B,C,D,answer
   $("l-search").addEventListener("input", drawLogins);
   $("l-refresh").addEventListener("click", loadLogins);
 
+  /* ---------- home banner ---------- */
+  const bnSlots = [...document.querySelectorAll(".bn-slot")];
+  let bnLoaded = false;
+  function bnSet(slot, img) { const p = slot.querySelector(".bn-prev"); slot.dataset.img = img; p.hidden = !img; if (img) p.src = img; }
+  async function loadBannerForm() {
+    if (bnLoaded) return;
+    try {
+      const items = (await fsGetPath(["settings", "banner"]))?.items || [];
+      bnSlots.forEach((s, i) => { const it = items[i] || {}; bnSet(s, it.img || ""); s.querySelector(".bn-title").value = it.title || ""; s.querySelector(".bn-link").value = it.link || ""; });
+      bnLoaded = true;
+    } catch (e) { note("Could not load the banner: " + (e.code || e.message)); }
+  }
+  bnSlots.forEach(s => {
+    s.querySelector(".bn-file").addEventListener("change", async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { bnSet(s, await compressImage(f, { max: 1280, maxBytes: 180000 })); } catch (err) { note(err.message); }
+    });
+    s.querySelector(".bn-del").addEventListener("click", () => { bnSet(s, ""); s.querySelector(".bn-file").value = ""; });
+  });
+  $("bn-save").addEventListener("click", async () => {
+    if (!bnLoaded) return note("The banner has not loaded yet. Open the Site tab again.");
+    const items = bnSlots.filter(s => s.dataset.img).map(s => ({ img: s.dataset.img, title: s.querySelector(".bn-title").value.trim(), link: s.querySelector(".bn-link").value.trim() }));
+    try { await saveBanner(items); note("Banner saved."); } catch (e) { note("Could not save: " + (e.code || e.message)); }
+  });
+
   /* ---------- site settings (name / logo / contact) ---------- */
   async function loadSiteForm() {
     const cached = (() => { try { return JSON.parse(localStorage.getItem("gyaan_site") || "null"); } catch (e) { return null; } })() || {};
@@ -568,7 +619,7 @@ question,A,B,C,D,answer
     catch (e) { note("Could not load data: " + (e.code || e.message) + ". Check that the Firestore rules are published.", "err"); }
   });
 </script>
-<script type="module" src="layout.js?v=43"></script>
+<script type="module" src="layout.js?v=44"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

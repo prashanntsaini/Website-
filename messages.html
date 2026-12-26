@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=43"></script>
+  <script src="clean-url.js?v=44"></script>
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
@@ -34,18 +34,18 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=43">
-<link rel="modulepreload" href="community.js?v=43">
-<link rel="modulepreload" href="media.js?v=43">
-<link rel="modulepreload" href="files.js?v=43">
-<link rel="modulepreload" href="player-utils.js?v=43">
-<link rel="stylesheet" href="style.css?v=43">
+<link rel="modulepreload" href="auth.js?v=44">
+<link rel="modulepreload" href="community.js?v=44">
+<link rel="modulepreload" href="media.js?v=44">
+<link rel="modulepreload" href="files.js?v=44">
+<link rel="modulepreload" href="player-utils.js?v=44">
+<link rel="stylesheet" href="style.css?v=44">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=43"></script>
-<script src="theme.js?v=43"></script>
-<script src="icons.js?v=43"></script>
-<link rel="stylesheet" href="chat-ui.css?v=43">
+<script src="site-config.js?v=44"></script>
+<script src="theme.js?v=44"></script>
+<script src="icons.js?v=44"></script>
+<link rel="stylesheet" href="chat-ui.css?v=44">
 <style>.spin-c{display:inline-block;width:32px;height:32px;border-radius:50%;border:3px solid rgba(127,127,127,.3);border-top-color:currentColor;animation:spin-c .8s linear infinite}@keyframes spin-c{to{transform:rotate(360deg)}}</style>
 </head>
 <body class="msg-page">
@@ -74,13 +74,13 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=43";
-  import * as C from "./community.js?v=43";
-  import { initLightbox } from "./media.js?v=43";
-  import * as CALL from "./calls.js?v=43";
-  import * as GC from "./groupcall.js?v=43";
-  import * as PR from "./presence.js?v=43";
-  import * as UP from "./uploads.js?v=43";
+  import { protectPage } from "./auth.js?v=44";
+  import * as C from "./community.js?v=44";
+  import { initLightbox } from "./media.js?v=44";
+  import * as CALL from "./calls.js?v=44";
+  import * as GC from "./groupcall.js?v=44";
+  import * as PR from "./presence.js?v=44";
+  import * as UP from "./uploads.js?v=44";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
@@ -1127,7 +1127,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=43").then(m => {
+    import("./accounts-ui.js?v=44").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -1147,7 +1147,7 @@
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=43"></script>
+<script type="module" src="layout.js?v=44"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>

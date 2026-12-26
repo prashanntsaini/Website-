@@ -97,7 +97,7 @@
 
   /* the water scene is decoration: if it fails, the text and buttons above still work */
   try {
-    const { mountWater } = await import("./error-water.js?v=43");
+    const { mountWater } = await import("./error-water.js?v=44");
     const digits = offline ? ["O", "F", "F"] : /^\d{3}$/.test(code) ? code.split("") : ["?", "!", "?"];
     const sea = mountWater($("sea"), { digits, getTop: () => $("top").getBoundingClientRect().bottom });
     if (sea) {

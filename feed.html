@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="clean-url.js?v=44"></script>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feed | Gyaan Hub</title>
+<meta name="description" content="Your study library: notes, previous year papers and video lectures, all in one place.">
+<link rel="canonical" href="https://prashantsaini.runs-on.dev/feed">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#5a4bda">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gyaan Hub">
+<meta property="og:title" content="Feed | Gyaan Hub">
+<meta property="og:description" content="Your study library: notes, previous year papers and video lectures, all in one place.">
+<meta property="og:url" content="https://prashantsaini.runs-on.dev/feed">
+<meta property="og:image" content="https://prashantsaini.runs-on.dev/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Gyaan Hub - notes, previous year papers, video lectures and mock tests">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Feed | Gyaan Hub">
+<meta name="twitter:description" content="Your study library: notes, previous year papers and video lectures, all in one place.">
+<meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
+<link rel="stylesheet" href="style.css?v=44">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<script src="site-config.js?v=44"></script>
+<script src="theme.js?v=44"></script>
+<script src="icons.js?v=44"></script>
+</head>
+<body>
+<header class="nav"><div class="container"><a href="index.html" class="logo"><i>G</i> Gyaan Hub</a></div></header>
+<main class="feed">
+  <div id="trend" class="fd-trend" aria-label="Trending tests"></div>
+  <form id="new" class="fd-card fd-new">
+    <textarea id="text" maxlength="500" placeholder="Share something with students..."></textarea>
+    <div class="row"><input id="file" type="file" accept="image/*,video/*" aria-label="Add photo or video"><button class="btn btn-gold btn-sm">Post</button></div>
+  </form>
+  <div id="list"><div class="skel"></div></div>
+  <div id="more"></div>
+</main>
+<script type="module">
+  import { protectPage } from "./auth.js?v=44";
+  import * as C from "./community.js?v=44";
+  import * as L from "./live.js?v=44";
+
+  const $ = id => document.getElementById(id), esc = C.esc;
+  let me, posts = [], shown = 8, liked = new Set(), likedKey = "";
+
+  const card = p => `<article class="fd-card" data-id="${esc(p.id)}">
+    <a class="fd-head" href="profile.html?c=${C.studentCode(p.uid)}">${C.avatarHtml(p.by)}<span><b>${esc(p.by.name)}</b><small>${new Date(p.ts).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></span></a>
+    ${p.caption ? `<p data-keep>${esc(p.caption)}</p>` : ""}${p.media ? '<div class="fd-media"><div class="skel"></div></div>' : ""}
+    <button type="button" class="fd-like ${liked.has(p.id) ? "on" : ""}">♥ <span>${p.likes || 0}</span></button></article>`;
+
+  const nodes = new Map();            // id -> {sig, el}: sirf badle hue card dobara bante hain (video rukta nahi)
+  function node(p) {
+    const sig = JSON.stringify([p.caption, p.by, p.media]);
+    let n = nodes.get(p.id);
+    if (!n || n.sig !== sig) {
+      const t = document.createElement("template"); t.innerHTML = card(p);
+      n = { sig, el: t.content.firstElementChild };
+      nodes.set(p.id, n);
+      const box = n.el.querySelector(".fd-media");
+      if (box) C.F.fileUrl(p.media, { type: "post" }).then(url => {
+        box.innerHTML = p.media.kind === "video" ? `<video controls playsinline preload="metadata" src="${esc(url)}"></video>` : `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+      }).catch(() => (box.textContent = "Media not available"));
+    } else n.el.querySelector(".fd-like span").textContent = p.likes || 0;
+    return n.el;
+  }
+  function paint() {
+    if (!posts.length) { $("list").innerHTML = '<div class="empty">No posts yet. Share the first one.</div>'; return; }
+    const want = posts.slice(0, shown).map(node), list = $("list");
+    want.forEach((el, i) => { if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null); });
+    while (list.children.length > want.length) list.lastElementChild.remove();
+  }
+  function show(d) {
+    if (!d) return;
+    posts = d.posts;
+    $("trend").innerHTML = d.trending.map(t => `<a href="tests.html?start=${encodeURIComponent(t.id)}"><b>${esc(t.title)}</b><small>🔥 ${t.n} attempts</small></a>`).join("");
+    paint();
+  }
+  new IntersectionObserver(e => { if (e[0].isIntersecting && shown < posts.length) { shown += 8; paint(); } }, { rootMargin: "600px" }).observe($("more"));
+
+  $("list").addEventListener("click", async e => {
+    const b = e.target.closest(".fd-like"); if (!b) return;
+    const id = b.closest("[data-id]").dataset.id, on = !liked.has(id), n = b.querySelector("span");
+    const flip = v => { v ? liked.add(id) : liked.delete(id); b.classList.toggle("on", v); n.textContent = Math.max(0, +n.textContent + (v ? 1 : -1)); try { localStorage.setItem(likedKey, JSON.stringify([...liked])); } catch {} };
+    flip(on);
+    try { await (on ? C.likePost : C.unlikePost)(id, me.uid); }
+    catch (err) { flip(!on); C.toast(C.errText(err)); }
+  });
+  $("new").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector("button"), file = $("file").files[0];
+    btn.disabled = true; btn.textContent = "Posting...";
+    try {
+      await C.createPost(me, { kind: "post", caption: $("text").value, file });
+      e.target.reset(); C.toast("Posted");
+    } catch (err) { C.toast(err.message || C.errText(err)); }
+    btn.disabled = false; btn.textContent = "Post";
+  });
+
+  protectPage((user, demo) => {
+    if (demo) { $("list").innerHTML = '<div class="empty">Feed needs a real account.</div>'; return; }
+    me = user; likedKey = "gyaan_cache_liked_" + user.uid;
+    try { liked = new Set(JSON.parse(localStorage.getItem(likedKey) || "[]")); } catch {}
+    show(L.cached("feed"));           // turant purana dikhao
+    L.on(m => { if (m.name === "feed") show(m.t === "list" ? m.data : L.cached("feed")); });
+    setTimeout(() => { if (!posts.length && !L.cached("feed")) $("list").innerHTML = '<div class="empty">Server is waking up, the feed will appear on its own in a minute.</div>'; }, 6000);
+  });
+</script>
+<script type="module" src="layout.js?v=44"></script>
+</body>
+</html>
