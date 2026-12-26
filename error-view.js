@@ -1,20 +1,4 @@
-/* Gyaan Hub - "Something went wrong" view (all vector, no images).
-   Used by error.html / 404.html and by any page that needs an inline failure state:
-
-     import { renderError } from "./error-view.js?v=37";
-     renderError(document.getElementById("feed"), {
-       code: "NET",                       // short label shown in the chip (optional)
-       title: "We lost the connection",   // optional
-       text: "The feed could not be loaded.",   // optional
-       onRetry: () => loadFeed(),         // adds a "Try again" button (optional)
-       homeHref: "/",                     // adds a "Back to home" link (optional, set null to hide)
-       compact: true                      // smaller version for use inside a card (optional)
-     });
-
-   Colours come from CSS variables (--ev-*) with built-in light and dark fallbacks, so it matches the site theme. */
-
-const STYLE_ID = "ev-style";
-const CSS = `
+const s="ev-style",p=`
 .ev{--ev-accent:var(--accent,#5a4bda);--ev-accent-d:var(--accent-d,#4a3cc4);--ev-yellow:var(--yellow,#ffc233);
   --ev-ink:#1b1f36;--ev-hole:#1b1f36;--ev-text:var(--text,#1b1f36);--ev-muted:var(--muted,#5d6584);--ev-card:var(--card,#fff);--ev-line:var(--border,#e2e5f1);
   display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 20px;max-width:440px;margin:0 auto;color:var(--ev-text)}
@@ -50,10 +34,7 @@ const CSS = `
 @keyframes ev-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes ev-tw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.ev *{animation:none!important}}
-`;
-
-/* The artwork: a wall socket and a plug that keeps missing it, a spark in the gap, a warning badge. 320 x 240. */
-export const ERROR_SVG = `
+`;export const ERROR_SVG=`
 <svg viewBox="0 0 320 240" role="img" aria-label="A power plug that has come loose from its socket, with a spark in the gap">
   <ellipse cx="160" cy="120" rx="92" ry="92" fill="var(--ev-accent)" opacity=".08"/>
   <g class="ev-orbit"><circle cx="160" cy="120" r="108" fill="none" stroke="var(--ev-accent)" stroke-opacity=".4" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 12"/></g>
@@ -90,27 +71,8 @@ export const ERROR_SVG = `
     <rect x="260" y="47" width="4" height="13" rx="2" fill="var(--ev-ink)"/>
     <circle cx="262" cy="66" r="2.6" fill="var(--ev-ink)"/>
   </g>
-</svg>`;
-
-function injectStyle() {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID; s.textContent = CSS;
-  document.head.appendChild(s);
-}
-
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-export function renderError(el, opts = {}) {
-  injectStyle();
-  const { code = "", title = "We lost the connection", text = "This page could not be loaded right now. Your progress and saved cards are safe.",
-          onRetry = null, homeHref = "/", compact = false } = opts;
-  el.innerHTML = `<div class="ev${compact ? " ev-compact" : ""}" role="alert">${ERROR_SVG}
+</svg>`;function d(){if(document.getElementById(s))return;const e=document.createElement("style");e.id=s,e.textContent=p,document.head.appendChild(e)}const t=e=>String(e??"").replace(/[&<>"]/g,r=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[r]);export function renderError(e,r={}){d();const{code:o="",title:c="We lost the connection",text:l="This page could not be loaded right now. Your progress and saved cards are safe.",onRetry:a=null,homeHref:i="/",compact:v=!1}=r;e.innerHTML=`<div class="ev${v?" ev-compact":""}" role="alert">${ERROR_SVG}
     <h2 class="ev-main">Something went wrong</h2>
-    <p class="ev-sub"><b>${esc(title)}.</b> ${esc(text)}</p>
-    ${code ? `<span class="ev-chip"><i></i>Error · ${esc(code)}</span>` : ""}
-    <div class="ev-actions">${onRetry ? '<button class="ev-btn ev-primary" type="button" data-ev="retry">Try again</button>' : ""}${homeHref ? `<a class="ev-btn" href="${esc(homeHref)}">Back to home</a>` : ""}</div></div>`;
-  const b = el.querySelector("[data-ev=retry]");
-  if (b && onRetry) b.addEventListener("click", () => onRetry());
-  return el;
-}
+    <p class="ev-sub"><b>${t(c)}.</b> ${t(l)}</p>
+    ${o?`<span class="ev-chip"><i></i>Error · ${t(o)}</span>`:""}
+    <div class="ev-actions">${a?'<button class="ev-btn ev-primary" type="button" data-ev="retry">Try again</button>':""}${i?`<a class="ev-btn" href="${t(i)}">Back to home</a>`:""}</div></div>`;const n=e.querySelector("[data-ev=retry]");return n&&a&&n.addEventListener("click",()=>a()),e}

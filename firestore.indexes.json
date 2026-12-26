@@ -1,0 +1,1 @@
+{"indexes":[{"collectionGroup":"scores","queryScope":"COLLECTION","fields":[{"fieldPath":"testId","order":"ASCENDING"},{"fieldPath":"score","order":"ASCENDING"}]}]}

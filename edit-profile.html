@@ -2,14 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Edit profile | Gyaan Hub</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=37">
-<script src="clean-url.js?v=37"></script>
-<script src="site-config.js?v=37"></script>
-<script src="theme.js?v=37"></script>
-<script src="icons.js?v=37"></script>
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<script src="clean-url.js?v=43"></script>
+<script src="site-config.js?v=43"></script>
+<script src="theme.js?v=43"></script>
+<script src="icons.js?v=43"></script>
 <style>
   .ep{max-width:520px;margin:0 auto;padding:0 16px 40px}
   .ep-bar{display:flex;align-items:center;gap:6px;padding:10px 0;position:sticky;top:0;background:var(--bg);z-index:5}
@@ -72,9 +76,9 @@
 </div></div>
 
 <script type="module">
-  import { protectPage, saveUserDoc, getUserDoc } from "./auth.js?v=37";
-  import * as C from "./community.js?v=37";
-  import { squareAvatar } from "./media.js?v=37";
+  import { protectPage, saveUserDoc, getUserDoc } from "./auth.js?v=43";
+  import * as C from "./community.js?v=43";
+  import { squareAvatar } from "./media.js?v=43";
   const $ = id => document.getElementById(id);
   let user = null, prof = null, stats = {}, ud = {};
   const say = (t, type = "") => { $("ep-msg").className = "ep-msg " + type; $("ep-msg").textContent = t; };
@@ -134,7 +138,7 @@
 
   /* ---------- picture / avatar sheet ---------- */
   const sheet = $("ep-sheet"), open = on => { sheet.hidden = !on; };
-  let M = null; const mk = () => M || (M = import("./avatar-maker.js?v=38"));
+  let M = null; const mk = () => M || (M = import("./avatar-maker.js?v=43"));
   async function fillPre() {
     const box = $("s-pre"); if (box.dataset.done) return;
     const m = await mk(); box.dataset.done = "1";
@@ -176,6 +180,7 @@
     catch (err) { say(errT(err), "err"); }
   });
 </script>
-<script type="module" src="layout.js?v=37"></script>
+<script type="module" src="layout.js?v=43"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

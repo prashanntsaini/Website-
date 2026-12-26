@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=37"></script>
+  <script src="clean-url.js?v=43"></script>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile | Gyaan Hub</title>
 <meta name="description" content="A student profile on Gyaan Hub: posts, reels and followers.">
@@ -32,15 +34,17 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=37">
-<link rel="modulepreload" href="community.js?v=37">
-<link rel="modulepreload" href="media.js?v=37">
-<link rel="modulepreload" href="files.js?v=37">
-<link rel="modulepreload" href="player-utils.js?v=37">
-<link rel="stylesheet" href="style.css?v=37">
-<script src="site-config.js?v=37"></script>
-<script src="theme.js?v=37"></script>
-<script src="icons.js?v=37"></script>
+<link rel="modulepreload" href="auth.js?v=43">
+<link rel="modulepreload" href="community.js?v=43">
+<link rel="modulepreload" href="media.js?v=43">
+<link rel="modulepreload" href="files.js?v=43">
+<link rel="modulepreload" href="player-utils.js?v=43">
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<script src="site-config.js?v=43"></script>
+<script src="theme.js?v=43"></script>
+<script src="icons.js?v=43"></script>
 </head>
 <body class="pf-page">
 <header class="nav">
@@ -58,10 +62,10 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=37";
-  import * as C from "./community.js?v=37";
-  import * as UP from "./uploads.js?v=37";
-  import { initLightbox } from "./media.js?v=37";
+  import { protectPage } from "./auth.js?v=43";
+  import * as C from "./community.js?v=43";
+  import * as UP from "./uploads.js?v=43";
+  import { initLightbox } from "./media.js?v=43";
   initLightbox();
   const $ = id => document.getElementById(id);
   const { esc } = C;
@@ -277,15 +281,25 @@
       }).catch(() => { el.innerHTML = `<div class="empty">This media is not available.</div>`; });
     });
   }
-  async function paintPosts(box, rows, emptyMsg) {
+  async function paintPosts(box, rows, emptyMsg, from = 0) {
     if (!rows.length) { box.innerHTML = `<div class="empty">${emptyMsg}</div>`; return; }
-    const authors = await C.profilesOf([...new Set(rows.map(r => r.uid))]);
+    const page = rows.slice(from, from + 10);           // 10 posts at a time: likes and media load only for these
+    const authors = await C.profilesOf([...new Set(page.map(r => r.uid))]);
     const amap = Object.fromEntries(authors.map(a => [a.id, a]));
-    const likes = await Promise.all(rows.map(r => C.likesOf(r.id)));
+    const likes = await Promise.all(page.map(r => C.likesOf(r.id)));
     if (!box.isConnected) return;                       // the tab was changed while loading
-    rows.forEach((r, i) => { postMap[r.id] = { ...r, likes: likes[i] }; });
-    box.innerHTML = rows.map((r, i) => postCard(r, amap[r.uid] || { name: "Student" }, likes[i])).join("");
-    hydratePosts(box, rows);
+    page.forEach((r, i) => { postMap[r.id] = { ...r, likes: likes[i] }; });
+    const html = page.map((r, i) => postCard(r, amap[r.uid] || { name: "Student" }, likes[i])).join("");
+    if (from) box.insertAdjacentHTML("beforeend", html); else box.innerHTML = html;
+    hydratePosts(box, page);
+    if (rows.length > from + 10) {
+      box.insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-gold pp-more" style="margin:16px auto;display:block">Load more</button>`);
+      const b = box.lastElementChild;
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await paintPosts(box, rows, emptyMsg, from + 10); b.remove(); } catch (e) { b.disabled = false; }
+      };
+    }
   }
   /* ---------- reel / post viewer: like, comment, repost, share, save ---------- */
   let cur = null, savedSet = null;
@@ -306,7 +320,7 @@
       <div class="rl-cm" id="rl-cm" hidden><div id="rl-list" class="rl-list"></div>
         <div class="rl-send"><input id="rl-ci" maxlength="300" placeholder="Add a comment..." autocomplete="off"><button class="btn btn-gold" data-act="csend">Post</button></div></div></div>`);
     cur.m = m; drawBar();
-    if (q.media) C.F.fileUrl(q.media, { type: "post" }).then(url => { const box = curBox("rl-box"); if (box) box.innerHTML = q.media.kind === "video" ? `<video controls autoplay loop playsinline src="${esc(url)}"></video>` : `<img class="zoomable" src="${esc(url)}" alt="">`; }).catch(() => { const box = curBox("rl-box"); if (box) box.innerHTML = `<div class="empty">This media is not available.</div>`; });
+    if (q.media) C.F.fileUrl(q.media, { type: "post" }).then(url => { const box = curBox("rl-box"); if (box) box.innerHTML = q.media.kind === "video" ? `<video controls autoplay loop playsinline src="${esc(url)}"></video>` : `<img loading=lazy decoding=async class="zoomable" src="${esc(url)}" alt="">`; }).catch(() => { const box = curBox("rl-box"); if (box) box.innerHTML = `<div class="empty">This media is not available.</div>`; });
     const [cm, rp] = await Promise.all([C.commentsOf(q.id), C.repostsOf(q.repostOf || q.id)]);
     if (cur && cur.p === q) { cur.cm = cm; cur.rp = rp; drawBar(); drawComments(); }
   }
@@ -418,7 +432,7 @@
       file = f; say(q("c-msg"), "");
       if (prevUrl) URL.revokeObjectURL(prevUrl);
       prevUrl = URL.createObjectURL(f);
-      q("c-prev").innerHTML = k === "video" ? `<video src="${prevUrl}" controls playsinline muted></video>` : `<img src="${prevUrl}" alt="">`;
+      q("c-prev").innerHTML = k === "video" ? `<video src="${prevUrl}" controls playsinline muted></video>` : `<img loading=lazy decoding=async src="${prevUrl}" alt="">`;
     });
     q("c-go").addEventListener("click", () => {
       if (busy) return;
@@ -611,6 +625,7 @@
     }
   });
 </script>
-<script type="module" src="layout.js?v=37"></script>
+<script type="module" src="layout.js?v=43"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

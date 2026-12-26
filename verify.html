@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=37"></script>
+  <script src="clean-url.js?v=43"></script>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Verify Email | Gyaan Hub</title>
 <meta name="description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
@@ -27,10 +29,12 @@
 <meta name="twitter:title" content="Verify Email | Gyaan Hub">
 <meta name="twitter:description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=37">
-<script src="site-config.js?v=37"></script>
-<script src="theme.js?v=37"></script>
-<script src="icons.js?v=37"></script>
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<script src="site-config.js?v=43"></script>
+<script src="theme.js?v=43"></script>
+<script src="icons.js?v=43"></script>
 </head>
 <body>
 <div class="auth-wrap">
@@ -121,8 +125,8 @@
 </div>
 
 <script type="module">
-  import * as C from "./community.js?v=37";
-  import { onUser, isVerified, markVerified, logout, takeNext, consentOk, giveConsent, needsPassword, onboardDone, saveOnboarding, saveUserDoc, fsGetPath } from "./auth.js?v=37";
+  import * as C from "./community.js?v=43";
+  import { onUser, isVerified, markVerified, logout, takeNext, consentOk, giveConsent, needsPassword, onboardDone, saveOnboarding, saveUserDoc, fsGetPath } from "./auth.js?v=43";
 
   // ---- EmailJS settings ----
   const EMAILJS = {
@@ -266,7 +270,7 @@
       await saveUserDoc({ avatar: png, avatarCfg: cfg });
       try { localStorage.setItem("gyaan_avatar_" + user.uid, png); localStorage.setItem("gyaan_avcfg_" + user.uid, JSON.stringify(cfg)); } catch (e) {}
       avCfg = cfg;
-      $("av-prev").innerHTML = `<img src="${png}" alt="" style="width:100%;height:100%">`;
+      $("av-prev").innerHTML = `<img loading=lazy decoding=async src="${png}" alt="" style="width:100%;height:100%">`;
       $("av-make").textContent = "Change avatar"; $("av-next").textContent = "Continue";
     } });
   });
@@ -342,6 +346,7 @@
     }
   });
 </script>
-<script type="module" src="layout.js?v=37"></script>
+<script type="module" src="layout.js?v=43"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

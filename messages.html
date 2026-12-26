@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=37"></script>
+  <script src="clean-url.js?v=43"></script>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Messages | Gyaan Hub</title>
 <meta name="description" content="Chat with other students on Gyaan Hub.">
@@ -32,16 +34,18 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=37">
-<link rel="modulepreload" href="community.js?v=37">
-<link rel="modulepreload" href="media.js?v=37">
-<link rel="modulepreload" href="files.js?v=37">
-<link rel="modulepreload" href="player-utils.js?v=37">
-<link rel="stylesheet" href="style.css?v=37">
-<script src="site-config.js?v=37"></script>
-<script src="theme.js?v=37"></script>
-<script src="icons.js?v=37"></script>
-<link rel="stylesheet" href="chat-ui.css?v=1">
+<link rel="modulepreload" href="auth.js?v=43">
+<link rel="modulepreload" href="community.js?v=43">
+<link rel="modulepreload" href="media.js?v=43">
+<link rel="modulepreload" href="files.js?v=43">
+<link rel="modulepreload" href="player-utils.js?v=43">
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<script src="site-config.js?v=43"></script>
+<script src="theme.js?v=43"></script>
+<script src="icons.js?v=43"></script>
+<link rel="stylesheet" href="chat-ui.css?v=43">
 <style>.spin-c{display:inline-block;width:32px;height:32px;border-radius:50%;border:3px solid rgba(127,127,127,.3);border-top-color:currentColor;animation:spin-c .8s linear infinite}@keyframes spin-c{to{transform:rotate(360deg)}}</style>
 </head>
 <body class="msg-page">
@@ -70,13 +74,13 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=37";
-  import * as C from "./community.js?v=37";
-  import { initLightbox } from "./media.js?v=37";
-  import * as CALL from "./calls.js?v=37";
-  import * as GC from "./groupcall.js?v=37";
-  import * as PR from "./presence.js?v=37";
-  import * as UP from "./uploads.js?v=37";
+  import { protectPage } from "./auth.js?v=43";
+  import * as C from "./community.js?v=43";
+  import { initLightbox } from "./media.js?v=43";
+  import * as CALL from "./calls.js?v=43";
+  import * as GC from "./groupcall.js?v=43";
+  import * as PR from "./presence.js?v=43";
+  import * as UP from "./uploads.js?v=43";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
@@ -363,7 +367,7 @@
       const f = j.meta.file, k = j.kind, pct = Math.round(j.progress * 100), failed = j.state === "failed";
       pvUrl[j.id] = pvUrl[j.id] || URL.createObjectURL(f);
       let thumb;
-      if (k === "image") thumb = `<img class="zoomable cm-img" src="${pvUrl[j.id]}" alt="">`;
+      if (k === "image") thumb = `<img loading=lazy decoding=async class="zoomable cm-img" src="${pvUrl[j.id]}" alt="">`;
       else if (k === "video") thumb = `<div class="up-vid"><video class="cm-vid" muted playsinline preload="metadata" src="${pvUrl[j.id]}#t=0.1"></video><span class="up-play">${ic("play")}</span></div>`;
       else thumb = `<div class="cm-file up-fcard">${ic("file")}<span><b data-keep>${esc(f.name)}</b><small>${F.fmtSize(f.size)}</small></span></div>`;
       const retry = failed ? ` data-upact="retry" data-id="${j.id}"` : "";
@@ -424,7 +428,7 @@
     if (!pendAll.length) { el.hidden = true; el.innerHTML = ""; $("txt").placeholder = "Message..."; syncCompose(); return; }
     el.hidden = false;
     el.innerHTML = `<div class="px-strip">${pendAll.map((f, n) => { const k = F.kindOf(f);
-      return `<div class="px-it">${k === "image" ? `<img src="${thumbUrl(f)}" alt="">` : k === "video" ? `<video src="${thumbUrl(f)}#t=0.1" muted playsinline preload="metadata"></video>` : `<span class="px-f">${ic("file")}</span>`}
+      return `<div class="px-it">${k === "image" ? `<img loading=lazy decoding=async src="${thumbUrl(f)}" alt="">` : k === "video" ? `<video src="${thumbUrl(f)}#t=0.1" muted playsinline preload="metadata"></video>` : `<span class="px-f">${ic("file")}</span>`}
         <button type="button" class="px-x" data-x="${n}" aria-label="Remove">✕</button>${k === "image" ? `<button type="button" class="px-e" data-e="${n}" aria-label="Edit photo">${ic("pencil")}</button>` : ""}</div>`; }).join("")}
       ${pendAll.length < 10 ? `<button type="button" class="px-add" id="px-add" aria-label="Add more">+</button>` : ""}</div>
       <div class="cm-pbar" id="pbar" hidden><i></i></div><span id="pp"></span>`;
@@ -1123,7 +1127,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=37").then(m => {
+    import("./accounts-ui.js?v=43").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -1143,7 +1147,8 @@
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=37"></script>
+<script type="module" src="layout.js?v=43"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

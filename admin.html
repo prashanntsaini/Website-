@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=37"></script>
+  <script src="clean-url.js?v=43"></script>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Panel | Gyaan Hub</title>
 <meta name="description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
@@ -27,10 +29,12 @@
 <meta name="twitter:title" content="Admin Panel | Gyaan Hub">
 <meta name="twitter:description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=37">
-<script src="site-config.js?v=37"></script>
-<script src="theme.js?v=37"></script>
-<script src="icons.js?v=37"></script>
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<script src="site-config.js?v=43"></script>
+<script src="theme.js?v=43"></script>
+<script src="icons.js?v=43"></script>
 </head>
 <body>
 <header class="nav">
@@ -197,14 +201,14 @@ question,A,B,C,D,answer
 </main>
 
 <script type="module">
-  import { protectPage, adminDiag, fsList, fsRecent, fsSave, fsDelete, fsGroup, toMs, loadSite, saveSite } from "./auth.js?v=37";
-  import { isSafeUrl, normalizeImgUrl } from "./player-utils.js?v=37";
-  import { parseQuestions } from "./qimport.js?v=37";
-  import { uploadQuestionImage, hydrate, initLightbox } from "./media.js?v=37";
+  import { protectPage, adminDiag, fsList, fsRecent, fsSave, fsDelete, fsGroup, toMs, loadSite, saveSite } from "./auth.js?v=43";
+  import { isSafeUrl, normalizeImgUrl } from "./player-utils.js?v=43";
+  import { parseQuestions } from "./qimport.js?v=43";
+  import { uploadQuestionImage, hydrate, initLightbox } from "./media.js?v=43";
   initLightbox();
-  import { materials as sample } from "./materials.js?v=37";
-  import * as SUB from "./sub.js?v=37";
-  import * as C from "./community.js?v=37";
+  import { materials as sample } from "./materials.js?v=43";
+  import * as SUB from "./sub.js?v=43";
+  import * as C from "./community.js?v=43";
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -290,7 +294,7 @@ question,A,B,C,D,answer
   function imgCtl(i, j) {                       // j undefined = the question itself, otherwise option j
     const isQ = j === undefined, ref = isQ ? qs[i].img : qs[i].optImgs[j];
     const at = `data-i="${i}"` + (isQ ? "" : ` data-j="${j}"`);
-    return `<div class="imgctl ${isQ ? "" : "opt"}">${ref ? `<img class="thumb zoomable" data-ref="${esc(ref)}" alt="">` : ""}
+    return `<div class="imgctl ${isQ ? "" : "opt"}">${ref ? `<img loading=lazy decoding=async class="thumb zoomable" data-ref="${esc(ref)}" alt="">` : ""}
       <button type="button" class="btn btn-ghost btn-xs" data-img="up" ${at}>📷 ${ref ? "Replace" : (isQ ? "Add image" : "Image")}</button>
       <button type="button" class="btn btn-ghost btn-xs" data-img="url" ${at}>🔗 URL</button>
       ${ref ? `<button type="button" class="btn btn-ghost btn-xs" data-img="rm" ${at}>✕ Remove</button>` : ""}</div>`;
@@ -474,8 +478,13 @@ question,A,B,C,D,answer
     $("r-n").textContent = rows.length;
     $("r-avg").textContent = (rows.length ? Math.round(pct.reduce((a, b) => a + b, 0) / rows.length) : 0) + "%";
     $("r-users").textContent = new Set(rows.map(r => r.uid)).size;
-    $("r-body").innerHTML = rows.length ? rows.map(r => `<tr><td><b>#${r.rk}</b></td><td>${esc(nameOf(r))}</td><td>${esc(r.email)}</td><td>${esc(r.testTitle)}</td><td>${r.score}/${r.total}</td><td>${r.total ? Math.round(r.score / r.total * 100) : 0}%</td><td>${esc(when(r))}</td></tr>`).join("") : '<tr><td colspan="7">No results yet.</td></tr>';
+    $("r-body").innerHTML = rows.length ? rows.slice(0, rMax).map(r => `<tr><td><b>#${r.rk}</b></td><td>${esc(nameOf(r))}</td><td>${esc(r.email)}</td><td>${esc(r.testTitle)}</td><td>${r.score}/${r.total}</td><td>${r.total ? Math.round(r.score / r.total * 100) : 0}%</td><td>${esc(when(r))}</td></tr>`).join("") : '<tr><td colspan="7">No results yet.</td></tr>';
+    const rm = $("r-more"); if (rm) rm.style.display = rows.length > rMax ? "block" : "none";
   }
+
+  let rMax = 50;                                        // rows on screen; CSV still exports all loaded results
+  $("r-body").closest("table").insertAdjacentHTML("afterend", '<button type="button" id="r-more" class="btn btn-gold" style="margin:16px auto;display:none">Load more</button>');
+  $("r-more").addEventListener("click", () => { rMax += 50; drawResults(); });
 
   async function loadResults() {
     try { results = await fsRecent("results", 300); } catch (e) { return note("Could not load results: " + (e.code || e.message), "err"); }
@@ -559,6 +568,7 @@ question,A,B,C,D,answer
     catch (e) { note("Could not load data: " + (e.code || e.message) + ". Check that the Firestore rules are published.", "err"); }
   });
 </script>
-<script type="module" src="layout.js?v=37"></script>
+<script type="module" src="layout.js?v=43"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

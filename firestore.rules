@@ -51,7 +51,12 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update: if signedIn()
         && request.resource.data.uid == request.auth.uid
-        && id == request.resource.data.testId + "_" + request.auth.uid;
+        && id == request.resource.data.testId + "_" + request.auth.uid
+        && request.resource.data.score is number
+        && request.resource.data.total is number
+        && request.resource.data.total > 0 && request.resource.data.total <= 1000
+        && request.resource.data.score >= 0 && request.resource.data.score <= request.resource.data.total
+        && request.resource.data.percent >= 0 && request.resource.data.percent <= 100;
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
     }
     match /admins/{id} {

@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=37"></script>
+  <script src="clean-url.js?v=43"></script>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Online Tests | Gyaan Hub</title>
 <meta name="description" content="Practice online mock tests, get your score and result instantly.">
@@ -27,11 +29,13 @@
 <meta name="twitter:title" content="Online Tests | Gyaan Hub">
 <meta name="twitter:description" content="Practice online mock tests, get your score and result instantly.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=37">
-<script src="site-config.js?v=37"></script>
-<script src="theme.js?v=37"></script>
-<script src="ads.js?v=37"></script>
-<script src="icons.js?v=37"></script>
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<script src="site-config.js?v=43"></script>
+<script src="theme.js?v=43"></script>
+<script src="ads.js?v=43"></script>
+<script src="icons.js?v=43"></script>
 </head>
 <body>
 <header class="nav">
@@ -90,13 +94,13 @@
   </div>
 </main>
 <script type="module">
-  import { syncMyStats } from "./community.js?v=37";
-  import { protectPage, fsList, fsListFresh, cacheGet, fsSave, fsGet, fsSet, fsQuery, setDisplayName } from "./auth.js?v=37";
-  import { imgHtml, hydrate, prefetch, initLightbox } from "./media.js?v=37";
-  import { getPrefs } from "./prefs.js?v=37";
-  import { applyI18n } from "./i18n.js?v=37";
-  import { addWrong } from "./mistakes.js?v=37";
-  import { logAnswer } from "./stats.js?v=37";
+  import { syncMyStats } from "./community.js?v=43";
+  import { protectPage, fsList, fsListFresh, cacheGet, fsSave, fsGet, fsSet, fsQuery, fsCount, setDisplayName } from "./auth.js?v=43";
+  import { imgHtml, hydrate, prefetch, initLightbox } from "./media.js?v=43";
+  import { getPrefs } from "./prefs.js?v=43";
+  import { applyI18n } from "./i18n.js?v=43";
+  import { addWrong } from "./mistakes.js?v=43";
+  import { logAnswer } from "./stats.js?v=43";
   initLightbox();
 
   // Result email: uses the second EmailJS account (the OTP email in verify.html uses the first one)
@@ -209,10 +213,15 @@
       const prev = await fsGet("scores", sid);
       if (!prev || prev.score < score) await fsSet("scores", sid, { uid: user.uid, name, testId: cur.id, testTitle: cur.title, score, total: n, percent: pct });
       const best = Math.max(score, prev ? prev.score : 0);
-      const all = await fsQuery("scores", "testId", cur.id);
-      const others = all.filter(s => s.uid !== user.uid);
-      rankTotal = others.length + 1;
-      rank = 1 + others.filter(s => s.score > best).length;
+      try {   // fast: count on the server (needs the scores index, see firestore.indexes.json)
+        const mine = ["testId", "==", cur.id];
+        const [total, above] = await Promise.all([fsCount("scores", [mine]), fsCount("scores", [mine, ["score", ">", best]])]);
+        rankTotal = total; rank = 1 + above;
+      } catch (e) {   // index not created yet: old way
+        const others = (await fsQuery("scores", "testId", cur.id)).filter(s => s.uid !== user.uid);
+        rankTotal = others.length + 1;
+        rank = 1 + others.filter(s => s.score > best).length;
+      }
       $("s-rank").innerHTML = "🏆 Rank <b>#" + rank + "</b> of " + rankTotal + " student" + (rankTotal > 1 ? "s" : "") + (best > score ? " (based on your best score)" : "");
       $("s-rank").style.display = "inline-block";
     } catch (e) { /* rank is optional */ }
@@ -273,6 +282,7 @@
     loadTests();
   });
 </script>
-<script type="module" src="layout.js?v=37"></script>
+<script type="module" src="layout.js?v=43"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

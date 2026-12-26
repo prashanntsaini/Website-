@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=37"></script>
+  <script src="clean-url.js?v=43"></script>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Free Online Tests & Study Material | Gyaan Hub</title>
 <meta name="description" content="See the free online mock tests and study material (notes, previous year papers, video lectures) on Gyaan Hub. Sign in to start.">
@@ -27,10 +29,12 @@
 <meta name="twitter:title" content="Free Online Tests & Study Material | Gyaan Hub">
 <meta name="twitter:description" content="See the free online mock tests and study material (notes, previous year papers, video lectures) on Gyaan Hub. Sign in to start.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=37">
-<script src="site-config.js?v=37"></script>
-<script src="theme.js?v=37"></script>
-<script src="icons.js?v=37"></script>
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<script src="site-config.js?v=43"></script>
+<script src="theme.js?v=43"></script>
+<script src="icons.js?v=43"></script>
 </head>
 <body>
 <header class="nav">
@@ -93,7 +97,7 @@
 </footer>
 
 <script type="module">
-  import { fsGet, onUser } from "./auth.js?v=37";
+  import { fsGet, onUser } from "./auth.js?v=43";
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let signedIn = false, tests = [], mats = [];
@@ -105,9 +109,15 @@
     location.href = "login.html";
   }
 
+  const PAGE = 12; let testMax = PAGE, matMax = PAGE;
+  function more(listId, left, onClick) {   // "Load more" button under a grid
+    let b = $(listId + "-more");
+    if (!b) { $(listId).insertAdjacentHTML("afterend", `<button id="${listId}-more" class="btn btn-gold" style="margin:20px auto 0">Load more</button>`); b = $(listId + "-more"); }
+    b.style.display = left > 0 ? "block" : "none"; b.onclick = onClick;
+  }
   function renderTests() {
     $("tests-empty").style.display = tests.length ? "none" : "block";
-    $("tests-list").innerHTML = tests.map(t => `
+    $("tests-list").innerHTML = tests.slice(0, testMax).map(t => `
       <div class="card">
         <div class="ico">🎯</div>
         <h3>${esc(t.t)}</h3>
@@ -115,22 +125,24 @@
         <p style="margin-top:6px">${+t.n || 0} questions${t.m ? " · " + (+t.m) + " min" : ""}</p>
         <button class="btn btn-gold btn-block" style="margin-top:16px" data-next="tests.html?start=${encodeURIComponent(t.id)}">${signedIn ? "Start test" : "Sign in to start"}</button>
       </div>`).join("");
+    more("tests-list", tests.length - testMax, () => { testMax += PAGE; renderTests(); });
   }
   function renderMats() {
     const q = $("search").value.trim().toLowerCase();
     const rows = mats.filter(m => (m.t + " " + m.s).toLowerCase().includes(q));
     $("mat-empty").style.display = rows.length ? "none" : "block";
-    $("mat-list").innerHTML = rows.map(m => `
+    $("mat-list").innerHTML = rows.slice(0, matMax).map(m => `
       <div class="card" style="cursor:pointer" data-next="dashboard.html">
         <h3>${esc(m.t)}</h3>
         <div class="mat"><small>${esc(m.s)}</small><span class="tag" style="margin:0">${esc(m.type)}</span></div>
         <small style="color:var(--muted);display:block;margin-top:10px">${signedIn ? "Open" : "Sign in to open"}</small>
       </div>`).join("");
+    more("mat-list", rows.length - matMax, () => { matMax += PAGE; renderMats(); });
   }
   document.addEventListener("click", e => {
     const el = e.target.closest("[data-next]"); if (el) go(el.dataset.next);
   });
-  $("search").addEventListener("input", renderMats);
+  $("search").addEventListener("input", () => { matMax = PAGE; renderMats(); });
   onUser(u => { signedIn = !!u; renderTests(); renderMats(); });
 
   (async () => {
@@ -141,6 +153,7 @@
     renderTests(); renderMats();
   })();
 </script>
-<script type="module" src="layout.js?v=37"></script>
+<script type="module" src="layout.js?v=43"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

@@ -1,81 +1,21 @@
-// Gyaan Hub - account switcher sheet (several accounts on one device, like Instagram / Facebook)
-import { getAccounts, accountSlot, switchAccount, startAddAccount, logout, maxAccounts, currentUser } from "./auth.js?v=37";
-import { t } from "./i18n.js?v=37";
-
-const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const label = a => a.name || (a.email ? a.email.split("@")[0] : "Account");
-function avatar(a, cls = "") {
-  let img = ""; try { img = localStorage.getItem("gyaan_avatar_" + a.uid) || ""; } catch (e) {}
-  return img ? `<img class="avatar ${cls}" src="${esc(img)}" alt="">` : `<span class="avatar ${cls}">${esc((label(a)[0] || "?").toUpperCase())}</span>`;
-}
-const ICON = {
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9"/></svg>',
-  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>'
-};
-
-export function currentAccountName() {
-  const me = getAccounts().find(a => a.slot === accountSlot());
-  const u = currentUser();
-  return (u && (u.displayName || (u.email || "").split("@")[0])) || (me && label(me)) || "";
-}
-
-// Small stacked-avatars strip used on the drawer's "Switch account" button
-export function stackHtml(max = 3) {
-  const list = getAccounts(), cur = accountSlot();
-  const ordered = [...list.filter(a => a.slot === cur), ...list.filter(a => a.slot !== cur)].slice(0, max);
-  return `<span class="acc-stack" aria-hidden="true">${ordered.map(a => avatar(a)).join("")}</span>`;
-}
-
-export function openAccountSheet() {
-  if (document.getElementById("acc-ov")) return;
-  const list = getAccounts(), cur = accountSlot(), full = list.length >= maxAccounts();
-  const ordered = [...list.filter(a => a.slot === cur), ...list.filter(a => a.slot !== cur)];
-  const ov = document.createElement("div");
-  ov.id = "acc-ov"; ov.className = "acc-ov";
-  ov.innerHTML = `<div class="acc-card" role="dialog" aria-modal="true" aria-label="${esc(t("acc.title"))}">
+import{getAccounts as u,accountSlot as p,switchAccount as k,startAddAccount as $,logout as f,maxAccounts as g,currentUser as y}from"./auth.js?v=43";import{t as n}from"./i18n.js?v=43";const o=e=>String(e??"").replace(/[&<>"]/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[a]),v=e=>e.name||(e.email?e.email.split("@")[0]:"Account");function h(e,a=""){let s="";try{s=localStorage.getItem("gyaan_avatar_"+e.uid)||""}catch{}return s?`<img loading=lazy decoding=async class="avatar ${a}" src="${o(s)}" alt="">`:`<span class="avatar ${a}">${o((v(e)[0]||"?").toUpperCase())}</span>`}const l={check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9"/></svg>',x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>'};export function currentAccountName(){const e=u().find(s=>s.slot===p()),a=y();return a&&(a.displayName||(a.email||"").split("@")[0])||e&&v(e)||""}export function stackHtml(e=3){const a=u(),s=p();return`<span class="acc-stack" aria-hidden="true">${[...a.filter(c=>c.slot===s),...a.filter(c=>c.slot!==s)].slice(0,e).map(c=>h(c)).join("")}</span>`}export function openAccountSheet(){if(document.getElementById("acc-ov"))return;const e=u(),a=p(),s=e.length>=g(),i=[...e.filter(t=>t.slot===a),...e.filter(t=>t.slot!==a)],c=document.createElement("div");c.id="acc-ov",c.className="acc-ov",c.innerHTML=`<div class="acc-card" role="dialog" aria-modal="true" aria-label="${o(n("acc.title"))}">
     <div class="acc-glow" aria-hidden="true"></div>
     <div class="acc-grab"></div>
     <div class="acc-top">
-      <div><h3>${esc(t("acc.title"))}</h3><p class="acc-sub">${list.length} / ${maxAccounts()} on this device</p></div>
-      <button type="button" class="acc-x" aria-label="${esc(t("acc.close"))}">${ICON.x}</button>
+      <div><h3>${o(n("acc.title"))}</h3><p class="acc-sub">${e.length} / ${g()} on this device</p></div>
+      <button type="button" class="acc-x" aria-label="${o(n("acc.close"))}">${l.x}</button>
     </div>
-    <div class="acc-list">${ordered.map((a, i) => `
-      <button type="button" class="acc-row ${a.slot === cur ? "on" : ""}" data-slot="${a.slot}" style="animation-delay:${i * 45}ms">
-        <span class="acc-ring">${avatar(a)}${a.slot === cur ? `<em class="acc-tick">${ICON.check}</em>` : ""}</span>
-        <span class="acc-t"><b>${esc(label(a))}</b><small>${esc(a.email)}</small></span>
-        ${a.slot === cur ? `<span class="acc-pill">Active</span>` : `<span class="acc-go" aria-hidden="true">›</span>`}
+    <div class="acc-list">${i.map((t,d)=>`
+      <button type="button" class="acc-row ${t.slot===a?"on":""}" data-slot="${t.slot}" style="animation-delay:${d*45}ms">
+        <span class="acc-ring">${h(t)}${t.slot===a?`<em class="acc-tick">${l.check}</em>`:""}</span>
+        <span class="acc-t"><b>${o(v(t))}</b><small>${o(t.email)}</small></span>
+        ${t.slot===a?'<span class="acc-pill">Active</span>':'<span class="acc-go" aria-hidden="true">›</span>'}
       </button>`).join("")}
-      <button type="button" class="acc-row acc-add" ${full ? "disabled" : ""} style="animation-delay:${ordered.length * 45}ms">
-        <span class="acc-plus">${ICON.plus}</span>
-        <span class="acc-t"><b>${esc(t("acc.add"))}</b><small>${full ? esc(t("acc.max")) : "Sign in, or use a +alias of the same email"}</small></span>
+      <button type="button" class="acc-row acc-add" ${s?"disabled":""} style="animation-delay:${i.length*45}ms">
+        <span class="acc-plus">${l.plus}</span>
+        <span class="acc-t"><b>${o(n("acc.add"))}</b><small>${s?o(n("acc.max")):"Sign in, or use a +alias of the same email"}</small></span>
       </button>
     </div>
-    <button type="button" class="acc-out">${ICON.out}<span>${esc(t("acc.logoutThis"))}</span></button>
-    <p class="acc-safe">${ICON.shield}<span>Your accounts stay private on this device.</span></p>
-  </div>`;
-  document.body.appendChild(ov);
-  document.body.classList.add("noscroll");
-  const close = () => {
-    const c = ov.querySelector(".acc-card");
-    ov.classList.add("closing"); if (c) c.classList.add("closing");
-    document.removeEventListener("keydown", onKey);
-    setTimeout(() => { ov.remove(); document.body.classList.remove("noscroll"); }, 180);
-  };
-  const onKey = e => { if (e.key === "Escape") close(); };
-  document.addEventListener("keydown", onKey);
-  ov.addEventListener("click", e => { if (e.target === ov) close(); });
-  ov.querySelector(".acc-x").addEventListener("click", close);
-  ov.querySelectorAll(".acc-row[data-slot]").forEach(b => b.addEventListener("click", () => {
-    const s = +b.dataset.slot;
-    if (s === cur) return close();
-    b.classList.add("switching");
-    if (navigator.vibrate) navigator.vibrate(10);
-    setTimeout(() => switchAccount(s), 120);
-  }));
-  const add = ov.querySelector(".acc-add");
-  add.addEventListener("click", () => { if (!full) startAddAccount(); });
-  ov.querySelector(".acc-out").addEventListener("click", () => logout());
-}
+    <button type="button" class="acc-out">${l.out}<span>${o(n("acc.logoutThis"))}</span></button>
+    <p class="acc-safe">${l.shield}<span>Your accounts stay private on this device.</span></p>
+  </div>`,document.body.appendChild(c),document.body.classList.add("noscroll");const r=()=>{const t=c.querySelector(".acc-card");c.classList.add("closing"),t&&t.classList.add("closing"),document.removeEventListener("keydown",m),setTimeout(()=>{c.remove(),document.body.classList.remove("noscroll")},180)},m=t=>{t.key==="Escape"&&r()};document.addEventListener("keydown",m),c.addEventListener("click",t=>{t.target===c&&r()}),c.querySelector(".acc-x").addEventListener("click",r),c.querySelectorAll(".acc-row[data-slot]").forEach(t=>t.addEventListener("click",()=>{const d=+t.dataset.slot;if(d===a)return r();t.classList.add("switching"),navigator.vibrate&&navigator.vibrate(10),setTimeout(()=>k(d),120)})),c.querySelector(".acc-add").addEventListener("click",()=>{s||$()}),c.querySelector(".acc-out").addEventListener("click",()=>f())}
