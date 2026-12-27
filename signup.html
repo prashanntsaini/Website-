@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=44"></script>
+  <script src="clean-url.js?v=47"></script>
 <meta charset="UTF-8">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sign Up | Gyaan Hub</title>
 <meta name="description" content="Create your free Gyaan Hub account for notes, papers and mock tests.">
@@ -29,12 +27,12 @@
 <meta name="twitter:title" content="Sign Up | Gyaan Hub">
 <meta name="twitter:description" content="Create your free Gyaan Hub account for notes, papers and mock tests.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=47">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=44"></script>
-<script src="theme.js?v=44"></script>
-<script src="icons.js?v=44"></script>
+<script src="site-config.js?v=47"></script>
+<script src="theme.js?v=47"></script>
+<script src="icons.js?v=47"></script>
 </head>
 <body>
 <div class="auth-wrap">
@@ -47,13 +45,13 @@
     <form id="form">
       <div class="field"><label for="name">Full name</label><input id="name" name="fullname" type="text" placeholder="Your full name" required minlength="2" autocomplete="name"></div>
       <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" required autocomplete="email"></div>
-      <div class="field"><label for="password">Password (min 6 characters)</label><input id="password" name="password" type="password" placeholder="••••••••" required minlength="6" autocomplete="new-password"></div>
+      <div class="field"><label for="password">Password (8+ characters, letters and numbers)</label><input id="password" name="password" type="password" placeholder="••••••••" required minlength="8" autocomplete="new-password"></div>
       <button class="btn btn-gold btn-block" type="submit">Create Account</button>
       <p class="cs-hint">Next we verify your email. Then you add your date of birth, gender and class, and confirm the <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     </form>
     <div class="divider">OR</div>
     <button id="google" class="btn btn-ghost btn-block" type="button">
-      <img loading=lazy decoding=async class="gicon" src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt=""> Continue with Google
+      Continue with Google
     </button>
     <p class="alt">Already have an account? <a href="login.html">Sign In</a></p>
     <p class="alt"><a href="index.html" style="color:var(--muted);font-weight:500">Back to home</a></p>
@@ -72,7 +70,7 @@
   });
 </script>
 <script type="module">
-  import { setupSignup, isAddingAccount, cancelAddAccount, getAccounts } from "./auth.js?v=44";
+  import { setupSignup, isAddingAccount, cancelAddAccount, getAccounts } from "./auth.js?v=47";
   setupSignup();
   if (isAddingAccount()) {
     document.getElementById("add-banner").hidden = false;
@@ -89,7 +87,7 @@
     document.getElementById("add-cancel").addEventListener("click", e => { e.preventDefault(); cancelAddAccount(); });
   }
 </script>
-<script type="module" src="layout.js?v=44"></script>
+<script type="module" src="layout.js?v=47"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

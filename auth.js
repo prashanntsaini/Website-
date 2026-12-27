@@ -1,60 +1,458 @@
-import{initializeApp as lt}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";import{getAuth as Nt,onAuthStateChanged as M,signOut as B,signInWithEmailAndPassword as kt,signInWithCustomToken as stSign,createUserWithEmailAndPassword as Ut,GoogleAuthProvider as ut,signInWithPopup as Tt,sendPasswordResetEmail as dt,updateProfile as ft,EmailAuthProvider as mt,reauthenticateWithCredential as Wt,reauthenticateWithPopup as Ft,updatePassword as Jt,verifyBeforeUpdateEmail as Mt,deleteUser as Vt,linkWithCredential as Gt}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";import{getFirestore as pt,collection as y,collectionGroup as Lt,Timestamp as ht,doc as f,getDoc as K,getDocs as N,setDoc as Y,addDoc as Rt,deleteDoc as gt,updateDoc as Bt,onSnapshot as x,query as w,where as _,orderBy as V,limit as j,serverTimestamp as I,getCountFromServer as Kt}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";const tt={apiKey:"AIzaSyABw8eTGABOvIyBZ8O0-Onz9VwVUGU8JLw",authDomain:"prashant-saini-b7ff4.firebaseapp.com",projectId:"prashant-saini-b7ff4",storageBucket:"prashant-saini-b7ff4.firebasestorage.app",messagingSenderId:"810292668776",appId:"1:810292668776:web:447a0998183b669bdacedd",measurementId:"G-7TRVX3DTV7"},s=tt.apiKey.startsWith("YOUR_"),yt="gyaan_accounts",k="gyaan_slot",P="gyaan_add_slot",q=5,wt=/\/(login|signup)(\.html)?\/?$/i.test(location.pathname),U=()=>{try{const t=JSON.parse(localStorage.getItem(yt)||"[]");return Array.isArray(t)?t.filter(e=>e&&Number.isInteger(e.slot)):[]}catch{return[]}},et=t=>{try{localStorage.setItem(yt,JSON.stringify(t))}catch{}},Yt=()=>{let t=0;try{t=parseInt(localStorage.getItem(k),10)}catch{}return t>=0&&t<q?t:0},z=()=>{if(!wt)return-1;try{const t=parseInt(sessionStorage.getItem(P),10);return t>=0&&t<q?t:-1}catch{return-1}},S=z()>=0?z():Yt(),St=()=>{try{Object.keys(localStorage).filter(t=>t.startsWith("gyaan_cache_")).forEach(t=>localStorage.removeItem(t))}catch{}};let T,c,at,nt;if(!s){T=S===0?lt(tt):lt(tt,"acct"+S),c=Nt(T),at=pt(T),nt=pt(T,"default");let t=!1;const e=()=>{let a=null;try{a=JSON.parse(localStorage.getItem("gyaan_consent")||"null")}catch{}t||!a||!a.analytics||(t=!0,import("https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js").then(o=>o.isSupported().then(n=>{n&&o.getAnalytics(T)})).catch(()=>{}))};e(),window.addEventListener("consent-changed",e)}function jt(t){if(!t)return;const e=U(),a=z(),o=e.find(i=>i.uid===t.uid&&i.slot!==S);if(o){try{sessionStorage.removeItem(P),localStorage.setItem(k,String(o.slot))}catch{}B(c).catch(()=>{}).finally(()=>{location.href="dashboard.html"});return}const n={slot:S,uid:t.uid,email:t.email||"",name:t.displayName||""},r=e.findIndex(i=>i.slot===S);if(r>=0?e[r]={...e[r],...n}:e.push(n),et(e),a>=0)try{localStorage.setItem(k,String(S)),sessionStorage.removeItem(P)}catch{}}s||M(c,jt);export const getAccounts=()=>U().sort((t,e)=>t.slot-e.slot),accountSlot=()=>S,maxAccounts=()=>q,isAddingAccount=()=>z()>=0;export function switchAccount(t){St();try{sessionStorage.removeItem(P),localStorage.setItem(k,String(t))}catch{}wt?location.href="dashboard.html":location.reload()}export function startAddAccount(){const t=new Set(U().map(a=>a.slot));t.add(S);let e=-1;for(let a=0;a<q;a++)if(!t.has(a)){e=a;break}if(e<0)return!1;try{sessionStorage.setItem(P,String(e))}catch{}return location.href="login.html",!0}export function cancelAddAccount(){try{sessionStorage.removeItem(P)}catch{}location.href=getAccounts().length?"dashboard.html":"index.html"}function ot(t){const e=U().filter(a=>a.slot!==S);et(e),St();try{localStorage.setItem(k,String(e.length?e.sort((a,o)=>a.slot-o.slot)[0].slot:0)),sessionStorage.removeItem(P)}catch{}location.href=e.length?"dashboard.html":"login.html"+(t?"?reason="+t:"")}export const getFbApp=()=>T;window.__authReady=!0;const X="gyaan_demo_user";function W(t,e="err"){const a=document.getElementById("msg");a&&(a.className="msg "+e,a.textContent=t)}export function friendly(t){return{"auth/invalid-email":"Please enter a valid email address.","auth/missing-password":"Please enter your password.","auth/weak-password":"Your password must be at least 6 characters long.","auth/email-already-in-use":"This email is already registered. Please sign in instead.","auth/invalid-credential":"Incorrect email or password.","auth/user-not-found":"No account was found with this email.","auth/wrong-password":"Incorrect password.","auth/too-many-requests":"Too many attempts. Please try again in a few minutes.","auth/popup-closed-by-user":"The Google sign-in popup was closed before finishing.","auth/operation-not-allowed":"This sign-in method is not enabled. Enable it in Firebase Console > Authentication > Sign-in method.","auth/unauthorized-domain":"This domain is not authorized. Add it in Firebase Console > Authentication > Settings > Authorized domains.","auth/network-request-failed":"Network error. Please check your internet connection.","auth/requires-recent-login":"For security, please sign in again and retry.","auth/popup-blocked":"Your browser blocked the Google popup. Allow popups for this site and try again.","auth/cancelled-popup-request":"The Google sign-in popup was cancelled.","auth/email-change-needs-verification":"Please verify the new email address first.","auth/invalid-new-email":"Please enter a valid new email address.","auth/user-mismatch":"That Google account does not match the account you are signed in with.","permission-denied":"Permission denied. Publish the updated Firestore rules from the README, then try again."}[t.code]||t.message||"Something went wrong. Please try again."}export function takeNext(){let t="";try{t=sessionStorage.getItem("gyaan_next")||"",sessionStorage.removeItem("gyaan_next")}catch{}return/^[a-z0-9_-]+\.html(\?[a-zA-Z0-9_=&%.-]*)?$/i.test(t)?t:"dashboard.html"}function rt(t){localStorage.setItem(X,JSON.stringify({email:t,displayName:t.split("@")[0]})),location.href=takeNext()}function vt(t){s||stGoogleFinish().catch(o=>W(friendly(o)));const e=document.getElementById("form"),a=e.querySelector("button[type=submit]");e.addEventListener("submit",async o=>{o.preventDefault();const n=e.email.value.trim(),r=e.password.value,i=a.textContent;a.disabled=!0,a.textContent="Please wait...";try{await t(n,r)}catch(l){W(friendly(l)),a.disabled=!1,a.textContent=i}}),document.getElementById("google").addEventListener("click",async()=>{try{if(s)return rt("demo.google@example.com");if(await stGoogleStart())return;await Tt(c,new ut),location.href=takeNext()}catch(o){W(friendly(o))}})}export function setupLogin(){s||M(c,e=>{e&&(location.href=takeNext())});const t=document.getElementById("reset");t&&t.addEventListener("click",async e=>{e.preventDefault();const a=document.getElementById("email").value.trim();if(!a)return W('Enter your email address above, then click "Forgot password?".');if(s)return W("Password reset is unavailable in demo mode.","ok");try{await dt(c,a),W("Password reset link sent. Check your inbox (and spam folder).","ok")}catch(o){W(friendly(o))}}),vt(async(e,a)=>{if(s)return rt(e);await stEnter(e,a)||await kt(c,e,a),location.href=takeNext()})}export function setupSignup(){s||M(c,t=>{t&&(location.href=takeNext())}),vt(async(t,e)=>{if(s)return rt(t);const a=(document.getElementById("name")?.value||"").trim(),o=await stEnter(t,e,!0)||await Ut(c,t,e);if(a)try{await ft(o.user,{displayName:a})}catch{}location.href="verify.html"})}export function isVerified(t){if(s)return!0;if(!t)return!1;if(t.emailVerified||(t.providerData||[]).some(e=>e.providerId==="google.com"))return!0;try{return localStorage.getItem("gyaan_verified_"+t.uid)==="1"}catch{return!1}}export function markVerified(t){try{localStorage.setItem("gyaan_verified_"+t.uid,"1")}catch{}}const st=t=>"gyaan_onboard_"+(t&&(t.uid||t.email)||"demo");export const needsPassword=t=>!s&&!!t&&!localStorage.getItem("gyaan_st_"+t.uid)&&!(t.providerData||[]).some(e=>e.providerId==="password");export async function onboardDone(t){if(s||!t)return!0;try{if(localStorage.getItem(st(t))==="1")return!0}catch{}try{const e=await b(fsGetPath(["users",t.uid]),4e3);if(e&&e.onboard){try{localStorage.setItem(st(t),"1")}catch{}return!0}}catch{}return!1}export async function saveOnboarding(t,{dob:e,gender:a,cls:o,password:n}){n&&needsPassword(t)&&await Gt(t,mt.credential(t.email,n)),await fsSetPath(["users",t.uid],{onboard:{dob:e,gender:a,cls:o,ts:new Date().toISOString()}});try{localStorage.setItem(st(t),"1")}catch{}}const It=1,it=t=>"gyaan_consent_"+(t&&(t.uid||t.email)||"demo"),xt=t=>!!(t&&t.terms&&t.privacy&&t.v>=It);export function hasConsent(t){try{return xt(JSON.parse(localStorage.getItem(it(t))||"null"))}catch{return!1}}function bt(t,e){try{localStorage.setItem(it(t),JSON.stringify(e)),localStorage.setItem("gyaan_consent",JSON.stringify({v:2,policies:!0,analytics:!0,ts:e.ts}))}catch{}window.dispatchEvent(new Event("consent-changed"))}export async function giveConsent(t){const e={v:It,terms:!0,privacy:!0,ts:new Date().toISOString()};if(bt(t,e),!s&&t&&t.uid)try{await b(fsSetPath(["users",t.uid],{consent:e}),4e3)}catch{}}export async function consentOk(t){if(!t)return!1;if(hasConsent(t))return!0;if(s)return!1;try{const e=await b(fsGetPath(["users",t.uid]),4e3);if(e&&xt(e.consent))return bt(t,e.consent),!0}catch{}return!1}export async function withdrawConsent(){const t=currentUser();try{t&&localStorage.removeItem(it(t)),localStorage.removeItem("gyaan_consent")}catch{}if(!s&&t)try{await b(fsSetPath(["users",t.uid],{consent:null}),4e3)}catch{}window.dispatchEvent(new Event("consent-changed")),await logout()}export function protectPage(t,e={}){const a=e.requireVerified!==!1;if(s){const o=JSON.parse(localStorage.getItem(X)||"null");if(!o){location.href="login.html";return}t(o,!0);return}M(c,async o=>{if(!o){location.href="login.html"+(E?"?reason="+E:"");return}if(a&&!isVerified(o)){location.href="verify.html";return}if(a&&!await consentOk(o)){try{const n=location.pathname.split("/").pop();n&&sessionStorage.setItem("gyaan_next",(/\.html?$/i.test(n)?n:n+".html")+location.search)}catch{}location.href="verify.html";return}Et=$t(o),t(o,!1)})}export async function setDisplayName(t){s||!c.currentUser||await ft(c.currentUser,{displayName:t})}export function onUser(t){if(s){t(JSON.parse(localStorage.getItem(X)||"null"));return}M(c,t)}export async function logout(){try{const t=!s&&c&&c.currentUser;if(t){Q();try{localStorage.removeItem(D(t.uid))}catch{}await b(fsDeletePath(["users",t.uid,"devices",deviceId()]),3e3).catch(()=>{})}}catch{}try{Object.keys(localStorage).filter(t=>t.startsWith("gyaan_cache_")).forEach(t=>localStorage.removeItem(t))}catch{}if(s){localStorage.removeItem(X),location.href="login.html";return}await B(c),ot("")}const At="gyaan_db";let G=null;try{G=localStorage.getItem(At)}catch{}const $=t=>{G=t;try{localStorage.setItem(At,t)}catch{}},b=(t,e=8e3)=>Promise.race([t,new Promise((a,o)=>setTimeout(()=>o({code:"timeout"}),e))]),qt=["not-found","unavailable","timeout","failed-precondition"];async function u(t,e=!1){if(s)throw{code:"demo"};const a={main:at,alt:nt};if(!G&&!e){const r=["main","alt"].map(i=>b(t(a[i])).then(l=>($(i),l)));try{return await Promise.any(r)}catch(i){const l=i.errors||[];throw l.find(m=>m.code==="permission-denied")||l[0]||i}}const o=G||"main",n=o==="main"?"alt":"main";try{const r=await b(t(a[o]));return $(o),r}catch(r){if(!qt.includes(r.code))throw r;try{const i=await b(t(a[n]));return $(n),i}catch(i){throw i.code==="permission-denied"?($(n),i):r}}}export function cacheGet(t){try{return JSON.parse(localStorage.getItem("gyaan_cache_"+t)||"null")}catch{return null}}export async function fsListFresh(t){const e=(t==="tests"||t==="materials")&&await live().then(n=>n.get(t)).catch(()=>null)||await fsList(t);try{localStorage.setItem("gyaan_cache_"+t,JSON.stringify(e))}catch{}return e}export async function checkAdmin(t){if(s||!t)return!1;try{return(await u(e=>K(f(e,"admins",t.uid)))).exists()}catch{return!1}}export async function adminDiag(t){if(s)return"demo";try{return(await u(e=>K(f(e,"admins",t.uid)))).exists()?"ok":"missing"}catch(e){return e.code||e.message||"error"}}export async function fsList(t){return s?[]:(await u(a=>N(y(a,t)))).docs.map(a=>({id:a.id,...a.data()}))}export async function fsRecent(t,e=200){return s?[]:(await u(o=>N(w(y(o,t),V("createdAt","desc"),j(e))))).docs.map(o=>({id:o.id,...o.data()}))}export async function fsSave(t,e,a){if(s)throw new Error("Not available in demo mode.");return e?(await u(n=>Y(f(n,t,e),{...a,updatedAt:I()},{merge:!0}),!0),e):(await u(n=>Rt(y(n,t),{...a,createdAt:I()}),!0)).id}export async function fsDelete(t,e){if(s)throw new Error("Not available in demo mode.");await u(a=>gt(f(a,t,e)),!0)}export async function fsGet(t,e){if(s)return null;const a=await u(o=>K(f(o,t,e)));return a.exists()?{id:a.id,...a.data()}:null}export async function fsSet(t,e,a){if(s)throw new Error("Not available in demo mode.");await u(o=>Y(f(o,t,e),{...a,updatedAt:I()}),!0)}export async function fsQuery(t,e,a){return s?[]:(await u(n=>N(w(y(n,t),_(e,"==",a))))).docs.map(n=>({id:n.id,...n.data()}))}const O=()=>G==="alt"?nt:at;export const currentUser=()=>s||!c?null:c.currentUser,isDemo=()=>s,toMs=t=>t?t.toMillis?t.toMillis():t.seconds!==void 0?t.seconds*1e3:typeof t=="number"?t:Date.parse(t)||0:0;const _t=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),t=>t.toString(16).padStart(2,"0")).join("");export async function fsGetPath(t){if(s)return null;const e=await u(a=>K(f(a,...t)));return e.exists()?{id:e.id,...e.data()}:null}export async function fsSetPath(t,e,a=!0){if(s)return;const o={...e,updatedAt:I()};await u(n=>a?Y(f(n,...t),o,{merge:!0}):Y(f(n,...t),o),!0)}export async function fsUpdatePath(t,e){s||await u(a=>Bt(f(a,...t),e),!0)}export async function fsListPath(t){return s?[]:(await u(a=>N(y(a,...t)))).docs.map(a=>({id:a.id,...a.data()}))}export async function fsDeletePath(t){s||await u(e=>gt(f(e,...t)),!0)}export async function fsGroup(t,e=300){return s?[]:(await u(o=>N(w(Lt(o,t),j(e))))).docs.map(o=>({id:o.id,path:o.ref.path,...o.data()}))}const Pt="gyaan_device_id",D=t=>"gyaan_devreg_"+t;export function deviceId(){let t=null;try{t=localStorage.getItem(Pt)}catch{}if(!t){t=_t();try{localStorage.setItem(Pt,t)}catch{}}return t}export function deviceInfo(){const t=navigator.userAgent||"";let e="Unknown OS",a;(a=t.match(/Windows NT ([\d.]+)/))?e="Windows"+({"10.0":" 10/11","6.3":" 8.1","6.1":" 7"}[a[1]]||""):(a=t.match(/Android ([\d.]+)/))?e="Android "+a[1].split(".")[0]:/iPhone|iPod/.test(t)?e="iOS":/iPad/.test(t)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1?e="iPadOS":/Mac OS X/.test(t)?e="macOS":/CrOS/.test(t)?e="ChromeOS":/Linux/.test(t)&&(e="Linux");let o="Browser";/Edg\//.test(t)?o="Edge":/OPR\/|Opera/.test(t)?o="Opera":/SamsungBrowser/.test(t)?o="Samsung Internet":/Firefox\/|FxiOS/.test(t)?o="Firefox":/Chrome\/|CriOS/.test(t)?o="Chrome":/Safari\//.test(t)&&(o="Safari");const n=/iPad|Tablet/.test(t)||e==="iPadOS"||/Android/.test(t)&&!/Mobi/.test(t),r=!n&&/Mobi|iPhone|iPod|Android/.test(t);return{browser:o,os:e,type:n?"Tablet":r?"Phone":"Computer"}}function zt(t){if(t=String(t||""),t.includes(":"))return t.split(":").slice(0,2).join(":")+":••••";const e=t.split(".");return e.length===4?e[0]+"."+e[1]+".•.•":""}async function Xt(){if((window.SITE_CONFIG||{}).locationLookup===!1)return{};try{const e=JSON.parse(sessionStorage.getItem("gyaan_loc")||"null");if(e)return e}catch{}try{const e=new AbortController,a=setTimeout(()=>e.abort(),4e3),o=await fetch("https://ipapi.co/json/",{signal:e.signal});clearTimeout(a);const n=await o.json();if(!o.ok||n.error)throw new Error("lookup failed");const r={city:n.city||"",region:n.region||"",country:n.country_name||"",ipMasked:zt(n.ip)};try{sessionStorage.setItem("gyaan_loc",JSON.stringify(r))}catch{}return r}catch{return{}}}let E="",Ot=!1,Z=[],Dt=null,Et=null;export const sessionReady=()=>Et||Promise.resolve();function Q(){Z.forEach(t=>{try{t()}catch{}}),Z=[],clearInterval(Dt)}function H(t){E||(E=t);const e=c.currentUser&&c.currentUser.uid;Q();try{e&&localStorage.removeItem(D(e))}catch{}B(c).catch(()=>{}).finally(()=>ot(t))}async function $t(t){if(s||Ot)return;Ot=!0;try{if(Date.now()-sessionStorage.getItem("gh_sess_"+t.uid)<6e5)return;sessionStorage.setItem("gh_sess_"+t.uid,Date.now())}catch{}const e=t.uid,a=deviceId(),o=["users",e,"devices",a],n=Date.parse(t.metadata&&t.metadata.lastSignInTime)||Date.now();let r=!1;try{r=localStorage.getItem(D(e))==="1"}catch{}try{const i=await fsGetPath(["users",e]);if(i&&toMs(i.sessionsValidFrom)>n)return H("revoked");const l=await fsGetPath(o);if(l){try{localStorage.setItem(D(e),"1")}catch{}Date.now()-toMs(l.lastActive)>5*6e4&&fsUpdatePath(o,{lastActive:I()}).catch(()=>{})}else{if(r)return H("removed");const d=await Xt();await fsSetPath(o,{...deviceInfo(),...d,uid:e,email:t.email||"",name:t.displayName||"",loginAt:I(),lastActive:I()},!1);try{localStorage.setItem(D(e),"1")}catch{}}fsSetPath(["users",e],{email:t.email||"",name:t.displayName||""}).catch(()=>{});const m=O();Z.push(x(f(m,...o),d=>{if(d.metadata.fromCache)return;let v=!1;try{v=localStorage.getItem(D(e))==="1"}catch{}!d.exists()&&v&&H("removed")},()=>{})),Z.push(x(f(m,"users",e),d=>{d.metadata.fromCache||!d.exists()||toMs(d.data().sessionsValidFrom)>n&&H("revoked")},()=>{})),Dt=setInterval(()=>{document.hidden||fsUpdatePath(o,{lastActive:I()}).catch(()=>{})},5*6e4)}catch{}}export async function listDevices(t){return(await fsListPath(["users",t,"devices"])).sort((e,a)=>toMs(a.lastActive)-toMs(e.lastActive))}export async function removeDevice(t,e){await fsDeletePath(["users",t,"devices",e])}export async function logoutOthers(t){const e=deviceId();for(const a of await fsListPath(["users",t,"devices"]))a.id!==e&&await fsDeletePath(["users",t,"devices",a.id])}export async function logoutEverywhere(t){E="all";try{await fsSetPath(["users",t],{sessionsValidFrom:I()})}catch(e){throw E="",e}Q();for(const e of await fsListPath(["users",t,"devices"]))try{await fsDeletePath(["users",t,"devices",e.id])}catch{}try{localStorage.removeItem(D(t))}catch{}await B(c),ot("all")}export async function getUserDoc(t){try{return await fsGetPath(["users",t])}catch{return null}}export async function saveUserDoc(t){const e=currentUser();e&&sessionStorage.removeItem("gh_user_"+e.uid);e&&await fsSetPath(["users",e.uid],t)}export const savePrefsUp=t=>saveUserDoc({prefs:t}),hasPassword=t=>!!t&&(t.providerData||[]).some(e=>e.providerId==="password"),isGoogleUser=t=>!!t&&(t.providerData||[]).some(e=>e.providerId==="google.com");async function ct(t){const e=c.currentUser;if(hasPassword(e)){if(!t)throw{code:"auth/missing-password"};await Wt(e,mt.credential(e.email,t))}else await Ft(e,new ut)}export async function changePassword(t,e){await ct(t),await Jt(c.currentUser,e)}export async function changeEmail(t,e){await ct(t),await Mt(c.currentUser,e)}export async function sendReset(t){await dt(c,t)}export async function deleteAccount(t){const e=c.currentUser,a=e.uid;await ct(t),Q(),E="deleted";const o=async n=>{try{for(const r of await fsQuery(n,"uid",a))await fsDelete(n,r.id)}catch{}};await o("results"),await o("scores");for(const n of["devices","progress"])try{for(const r of await fsListPath(["users",a,n]))await fsDeletePath(["users",a,n,r.id])}catch{}for(const n of["profiles","profileStats"])try{await fsDeletePath([n,a])}catch{}for(const n of["follower","target"])try{for(const r of await fsQuery("follows",n,a))await fsDelete("follows",r.id)}catch{}try{await fsDeletePath(["users",a])}catch{}await Vt(e),et(U().filter(n=>n.slot!==S));try{const n=U();localStorage.setItem(k,String(n.length?n[0].slot:0))}catch{}try{Object.keys(localStorage).filter(n=>n.includes(a)||n.startsWith("gyaan_cache_")||n==="gyaan_prefs").forEach(n=>localStorage.removeItem(n))}catch{}}export async function exportData(t){const e=async m=>{try{return await m()}catch{return null}},a=t.uid,[o,n,r,i,l]=await Promise.all([e(()=>fsGetPath(["users",a])),e(()=>fsListPath(["users",a,"devices"])),e(()=>fsListPath(["users",a,"progress"])),e(()=>fsQuery("results","uid",a)),e(()=>fsQuery("scores","uid",a))]);return o&&o.avatar&&(o.avatar="(profile photo omitted from export)"),{exportedAt:new Date().toISOString(),account:{uid:a,email:t.email,displayName:t.displayName||"",providers:(t.providerData||[]).map(m=>m.providerId),created:t.metadata&&t.metadata.creationTime,lastSignIn:t.metadata&&t.metadata.lastSignInTime},profile:o,devices:n,learningProgress:r,testResults:i,bestScores:l}}const L={};export async function saveImage(t){const e=_t().replace(/-/g,"").slice(0,20);return await fsSetPath(["images",e],{data:t,by:(currentUser()||{}).uid||""},!1),L[e]=t,e}export async function getImage(t){if(L[t])return L[t];const e=await fsGetPath(["images",t]);return L[t]=e?e.data:"",L[t]}export async function saveProgress(t,e){const a=currentUser();a&&await fsSetPath(["users",a.uid,"progress",t],e)}export async function getProgress(t){const e=currentUser();return e?fsGetPath(["users",e.uid,"progress",t]):null}export async function listProgress(){const t=currentUser();return t?fsListPath(["users",t.uid,"progress"]):[]}export async function loadPublic(){try{const t=JSON.parse(localStorage.getItem("gyaan_public")||"null");if(t&&Date.now()-t.at<6e5)return t.d}catch{}let e=null;try{const t=await fetch("https://gyaan-backend-zk65.onrender.com/api/public",{signal:AbortSignal.timeout(2500)});t.ok&&(e=await t.json())}catch{}if(!e||!e.site){const t=n=>fsGetPath(["settings",n]).catch(()=>null);e={site:await t("site"),banner:await t("banner")}}try{localStorage.setItem("gyaan_public",JSON.stringify({at:Date.now(),d:e}))}catch{}return e}export async function loadSite(){return(await loadPublic()).site||null}export async function saveSite(t){await fsSetPath(["settings","site"],t),localStorage.removeItem("gyaan_public")}export async function saveBanner(t){await fsSetPath(["settings","banner"],{items:t},!1),localStorage.removeItem("gyaan_public")}export async function fsCount(t,e){return s?0:(await u(o=>Kt(w(y(o,t),...e.map(n=>_(n[0],n[1],n[2])))))).data().count}export async function fsWhere(t,e){return s?[]:(await u(o=>N(w(y(o,t),...e.map(n=>_(n[0],n[1],n[2])))))).docs.map(o=>({id:o.id,...o.data()}))}export function fsWatchCol(t,e,a){return s?()=>{}:x(y(O(),...t),o=>e(o.docs.map(n=>({id:n.id,...n.data()}))),o=>{a&&a(o)})}export function fsWatchColLast(t,e,a,o){return s?()=>{}:x(w(y(O(),...t),V("ts","desc"),j(e)),n=>a(n.docs.map(r=>({id:r.id,...r.data()}))),n=>{o&&o(n)})}const live=()=>import("./live.js?v=45");function viaLive(t,e){let a=null,o=!1;live().then(n=>{o||(a=n.watch(t))},()=>{o||(a=e())});return()=>{o=!0,a&&a()}}export function fsWatchColCached(t,e,a,o){if(s)return()=>{};const n=()=>watchColFs(t,e,a,o);return viaLive({key:"gyaan_cache_msg_"+(c.currentUser?.uid||"")+"_"+t.join("_"),cid:t[1],valid:r=>r.n>=e&&Date.now()-r.at<7*864e5,sort:r=>r.sort((i,l)=>(l.ts||0)-(i.ts||0)).slice(0,e),cb:a,fallback:n},n)}function watchColFs(t,e,a,o){const n="gyaan_cache_msg_"+(c.currentUser?.uid||"")+"_"+t.join("_");let r=null;try{r=JSON.parse(localStorage.getItem(n))}catch{}(!r||!r.since||r.n<e||Date.now()-r.at>7*864e5)&&(r=null);const i=new Map((r?r.rows:[]).map(p=>[p.id,p]));let l=r?r.since:null,m=r?r.at:Date.now();const d=()=>[...i.values()].sort((p,g)=>(g.ts||0)-(p.ts||0)).slice(0,e);r&&a(d());const v=y(O(),...t),F=l?w(v,_("updatedAt",">",new ht(l[0],l[1])),V("updatedAt")):w(v,V("ts","desc"),j(e));return x(F,p=>{p.docs.forEach(A=>{const{updatedAt:h,...R}=A.data();i.set(A.id,{id:A.id,...R}),h&&!A.metadata.hasPendingWrites&&(!l||h.seconds>l[0]||h.seconds===l[0]&&h.nanoseconds>l[1])&&(l=[h.seconds,h.nanoseconds])});const g=d();if(a(g),!p.metadata.fromCache)try{localStorage.setItem(n,JSON.stringify({n:e,at:m,since:l,rows:g,syncedLocal:Date.now()}))}catch{}},p=>{o&&o(p)})}export function fsWatchChatsCached(t,e,a){if(s)return()=>{};const i2=()=>watchChatsFs(t,e,a);return viaLive({key:"gyaan_cache_chats_"+t,valid:r=>Date.now()-r.at<864e5,sort:r=>r,cb:e,fallback:i2},i2)}function watchChatsFs(t,e,a){const o="gyaan_cache_chats_"+t;let n=null;try{n=JSON.parse(localStorage.getItem(o))}catch{}(!n||!n.since||Date.now()-n.at>864e5)&&(n=null);const r=new Map((n?n.rows:[]).map(g=>[g.id,g]));let i=n?n.since:null,l=null,m=!1;const d=n?n.at:Date.now(),v=y(O(),"chats"),F=_("participants","array-contains",t),p=g=>{const A=g?w(v,F,_("updatedAt",">",new ht(i[0],i[1])),V("updatedAt")):w(v,F);l=x(A,h=>{g||r.clear(),h.docs.forEach(J=>{const{updatedAt:C,...Ct}=J.data();r.set(J.id,{id:J.id,...Ct}),C&&!J.metadata.hasPendingWrites&&(!i||C.seconds>i[0]||C.seconds===i[0]&&C.nanoseconds>i[1])&&(i=[C.seconds,C.nanoseconds])});const R=[...r.values()];if(e(R),!h.metadata.fromCache)try{localStorage.setItem(o,JSON.stringify({at:d,since:i,rows:R,syncedLocal:Date.now()}))}catch{}},h=>{g&&!m&&h.code==="failed-precondition"?(console.warn(h.message),i=null,p(!1)):a&&a(h)})};return n&&e([...r.values()]),p(!!n),()=>{m=!0,l&&l()}}export function fsWatchWhere(t,e,a,o){return s?()=>{}:x(w(y(O(),t),...e.map(n=>_(n[0],n[1],n[2]))),n=>a(n.docs.map(r=>({id:r.id,...r.data()}))),n=>{o&&o(n)})}export function fsWatchDoc(t,e,a){return s?()=>{}:x(f(O(),...t),o=>e(o.exists()?{id:o.id,...o.data()}:null),o=>{a&&a(o)})}
+// Login: SuperTokens (email+password, Google). Data: apna backend (net.js). fs* naam wahi hain jo pages use karte hain.
+import { API, err, http, tokensFrom, token, call, data, watch, setSlot, sessionKey, getSession, setSession, issuedAt } from "./net.js?v=47";
 
-/* SuperTokens email login. null = purane Firebase login par jao (purana user, ya server par SuperTokens band). */
-async function stEnter(email,password,isNew){
-  const API="https://gyaan-backend-zk65.onrender.com";
-  const post=(path,headers,body)=>fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json","st-auth-mode":"header",...headers},body:JSON.stringify(body||{}),signal:AbortSignal.timeout(70000)});
-  let r;
-  try{r=await post(isNew?"/auth/signup":"/auth/signin",{rid:"emailpassword"},{formFields:[{id:"email",value:email},{id:"password",value:password}]})}
-  catch{if(!isNew)return null;throw new Error("Server is waking up. Please try again in a minute.")}
-  if(r.status===404)return null;
-  const j=await r.json().catch(()=>({}));
-  if(!isNew&&j.status==="WRONG_CREDENTIALS_ERROR")return null;
-  if(j.status!=="OK")throw new Error(j.formFields?.[0]?.error||j.message||j.error||"Could not sign in. Please try again.");
-  const t=await post("/api/auth/firebase-token",{Authorization:"Bearer "+r.headers.get("st-access-token")});
-  const k=await t.json().catch(()=>({}));
-  if(!t.ok||!k.token)throw new Error(k.error||"Login failed. Please try again.");
-  const cred=await stSign(c,k.token);
-  try{localStorage.setItem("gyaan_st_"+cred.user.uid,"1")}catch{}
-  return cred;
+/* ---------- multiple accounts (slots) ---------- */
+const ACCOUNTS = "gyaan_accounts", SLOT = "gyaan_slot", ADD_SLOT = "gyaan_add_slot", MAX = 5;
+const onAuthPage = /\/(login|signup)(\.html)?\/?$/i.test(location.pathname);
+const getAll = () => { try { const t = JSON.parse(localStorage.getItem(ACCOUNTS) || "[]"); return Array.isArray(t) ? t.filter(e => e && Number.isInteger(e.slot)) : []; } catch { return []; } };
+const putAll = list => { try { localStorage.setItem(ACCOUNTS, JSON.stringify(list)); } catch {} };
+const stored = (store, key) => { try { const n = parseInt(store.getItem(key), 10); return n >= 0 && n < MAX ? n : -1; } catch { return -1; } };
+const adding = () => (onAuthPage ? stored(sessionStorage, ADD_SLOT) : -1);
+const slot = adding() >= 0 ? adding() : Math.max(0, stored(localStorage, SLOT));
+const clearCache = () => { try { Object.keys(localStorage).filter(k => k.startsWith("gyaan_cache_")).forEach(k => localStorage.removeItem(k)); } catch {} };
+
+export const getAccounts = () => getAll().sort((a, b) => a.slot - b.slot);
+export const accountSlot = () => slot;
+export const maxAccounts = () => MAX;
+export const isAddingAccount = () => adding() >= 0;
+
+export function switchAccount(n) {
+  clearCache();
+  try { sessionStorage.removeItem(ADD_SLOT); localStorage.setItem(SLOT, String(n)); } catch {}
+  if (onAuthPage) location.href = "dashboard.html"; else location.reload();
+}
+export function startAddAccount() {
+  const used = new Set(getAll().map(a => a.slot)).add(slot);
+  for (let n = 0; n < MAX; n++) if (!used.has(n)) {
+    try { sessionStorage.setItem(ADD_SLOT, String(n)); } catch {}
+    location.href = "login.html";
+    return true;
+  }
+  return false;
+}
+export function cancelAddAccount() {
+  try { sessionStorage.removeItem(ADD_SLOT); } catch {}
+  location.href = getAccounts().length ? "dashboard.html" : "index.html";
+}
+function dropSlot(reason) {
+  const rest = getAll().filter(a => a.slot !== slot).sort((a, b) => a.slot - b.slot);
+  setSession(null); putAll(rest); clearCache();
+  try { localStorage.setItem(SLOT, String(rest.length ? rest[0].slot : 0)); sessionStorage.removeItem(ADD_SLOT); } catch {}
+  location.href = rest.length ? "dashboard.html" : "login.html" + (reason ? "?reason=" + reason : "");
 }
 
-/* SuperTokens Google login (Custom UI). Google se wapas login.html par aata hai. */
-const ST_API="https://gyaan-backend-zk65.onrender.com",ST_STATE="gyaan_google_state";
-const googleRedirect=()=>location.origin+"/login.html";
-const stHeaders={"Content-Type":"application/json","st-auth-mode":"header",rid:"thirdparty"};
+/* ---------- current user ---------- */
+let user = null, endReason = "";
+const listeners = new Set();
+const makeUser = s => s && {
+  uid: s.user.uid, email: s.user.email, displayName: s.user.name || "", emailVerified: false,
+  providerData: s.user.providers.map(providerId => ({ providerId })),
+  metadata: { creationTime: new Date(s.user.created).toUTCString(), lastSignInTime: new Date(s.user.signedIn).toUTCString() },
+  getIdToken: () => token(),
+};
+export const currentUser = () => user;
+export const isDemo = () => false;
+function setUser(next) {
+  const changed = user?.uid !== next?.uid;
+  user = next;
+  if (changed) listeners.forEach(f => f(user));
+}
+setSlot(slot, () => setUser(null));
+user = makeUser(getSession()) || null;
+const ready = token().catch(() => {});               // purana token ho to pehle refresh
+export function onUser(f) { listeners.add(f); ready.then(() => f(user)); return () => listeners.delete(f); }
+addEventListener("storage", e => { if (e.key === sessionKey()) setUser(makeUser(getSession())); });   // dusre tab mai logout
+window.__authReady = true;
 
-/* false = server par Google band hai, purana Firebase popup chalega */
-async function stGoogleStart(){
-  W("Opening Google...","ok");
-  const q=new URLSearchParams({thirdPartyId:"google",redirectURIOnProviderDashboard:googleRedirect()});
-  const r=await fetch(ST_API+"/auth/authorisationurl?"+q,{headers:stHeaders,signal:AbortSignal.timeout(70000)});
-  if(r.status===404)return false;
-  const j=await r.json().catch(()=>({}));
-  if(j.status!=="OK")throw new Error(j.message||"Could not start Google sign-in.");
-  const url=new URL(j.urlWithQueryParams),state=crypto.randomUUID();
-  url.searchParams.set("state",state);
-  sessionStorage.setItem(ST_STATE,JSON.stringify({state,pkce:j.pkceCodeVerifier}));
-  location.assign(url.href);
+// signin/signup ke baad: token save karo, profile lao
+async function startSession(response) {
+  const t = tokensFrom(response);
+  if (!t.access || !t.refresh) throw err("unavailable", "Sign in failed, try again");
+  const auth = { Authorization: "Bearer " + t.access };
+  const meRes = await http("/api/me", { headers: auth });
+  if (!meRes.ok) throw err("unavailable", "Sign in failed, try again");
+  const me = await meRes.json();
+  const same = getAll().find(a => a.uid === me.uid && a.slot !== slot);
+  if (same) {                                        // ye account pehle se dusre slot mai hai
+    await http("/auth/signout", { method: "POST", headers: auth }).catch(() => {});
+    try { sessionStorage.removeItem(ADD_SLOT); localStorage.setItem(SLOT, String(same.slot)); } catch {}
+    location.href = "dashboard.html";
+    return new Promise(() => {});
+  }
+  setSession({ ...t, user: { ...me, name: "", signedIn: issuedAt(t.access) } });
+  const saved = await fsGetPath(["users", me.uid]).catch(() => null);
+  const name = saved?.name || "";
+  setSession({ ...getSession(), user: { ...getSession().user, name } });
+  const list = getAll().filter(a => a.slot !== slot);
+  putAll([...list, { slot, uid: me.uid, email: me.email, name }]);
+  if (isAddingAccount()) try { localStorage.setItem(SLOT, String(slot)); sessionStorage.removeItem(ADD_SLOT); } catch {}
+  setUser(makeUser(getSession()));
+}
+
+/* ---------- SuperTokens calls ---------- */
+async function authPost(path, body) {
+  const r = await http(path, { method: "POST", body, headers: { "st-auth-mode": "header" } });
+  if (r.status === 429) throw err("auth/too-many-requests");
+  const j = await r.json().catch(() => ({}));
+  if (j.status === "OK") return { res: r, json: j };
+  if (j.status === "WRONG_CREDENTIALS_ERROR") throw err("auth/invalid-credential");
+  if (j.status === "FIELD_ERROR") throw err("auth/field", j.formFields?.[0]?.error);
+  throw err("unavailable", j.message || j.reason || "Sign in failed, try again");
+}
+const fields = obj => ({ formFields: Object.entries(obj).map(([id, value]) => ({ id, value })) });
+const signIn = async (email, password) => (await authPost("/auth/signin", fields({ email, password }))).res;
+const signUp = async (email, password) => (await authPost("/auth/signup", fields({ email, password }))).res;
+
+/* ---------- Google (redirect) ---------- */
+const OAUTH = "gyaan_oauth";
+const redirectURI = () => location.origin + "/login.html";
+async function googleStart() {
+  const r = await http("/auth/authorisationurl?thirdPartyId=google&redirectURIOnProviderDashboard=" + encodeURIComponent(redirectURI()));
+  const j = await r.json().catch(() => ({}));
+  if (j.status !== "OK") throw err("auth/operation-not-allowed");
+  const state = deviceRandom(), url = new URL(j.urlWithQueryParams);
+  url.searchParams.set("state", state);
+  sessionStorage.setItem(OAUTH, JSON.stringify({ state, verifier: j.pkceCodeVerifier }));
+  location.href = url.href;
+}
+async function googleFinish() {
+  const q = Object.fromEntries(new URLSearchParams(location.search));
+  if (!q.code && !q.error) return;
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(OAUTH)); sessionStorage.removeItem(OAUTH); } catch {}
+  history.replaceState(null, "", location.pathname);
+  if (q.error) throw err("auth/popup-closed-by-user");
+  if (!saved || saved.state !== q.state) throw err("auth/cancelled-popup-request");
+  const { res } = await authPost("/auth/signinup", { thirdPartyId: "google",
+    redirectURIInfo: { redirectURIOnProviderDashboard: redirectURI(), redirectURIQueryParams: q, pkceCodeVerifier: saved.verifier } });
+  await startSession(res);
+  location.href = takeNext();
+}
+
+/* ---------- login / signup pages ---------- */
+function show(text, kind = "err") {
+  const el = document.getElementById("msg");
+  if (el) { el.className = "msg " + kind; el.textContent = text; }
+}
+export function friendly(e) {
+  return {
+    "auth/invalid-email": "Please enter a valid email address.",
+    "auth/missing-password": "Please enter your password.",
+    "auth/invalid-credential": "Incorrect email or password.",
+    "auth/wrong-password": "Incorrect password.",
+    "auth/email-already-in-use": "This email is already in use.",
+    "auth/too-many-requests": "Too many attempts. Please try again in a few minutes.",
+    "auth/popup-closed-by-user": "Google sign-in was cancelled.",
+    "auth/cancelled-popup-request": "Google sign-in expired. Please try again.",
+    "auth/operation-not-allowed": "This sign-in method is not enabled.",
+    "permission-denied": "Permission denied.",
+  }[e?.code] || e?.message || "Something went wrong. Please try again.";
+}
+export function takeNext() {
+  let next = "";
+  try { next = sessionStorage.getItem("gyaan_next") || ""; sessionStorage.removeItem("gyaan_next"); } catch {}
+  return /^[a-z0-9_-]+\.html(\?[a-zA-Z0-9_=&%.-]*)?$/i.test(next) ? next : "dashboard.html";
+}
+let busy = false;                                    // form chal raha ho to auto-redirect na ho
+function wireForm(submit) {
+  const form = document.getElementById("form"), btn = form.querySelector("button[type=submit]");
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const label = btn.textContent;
+    busy = true; btn.disabled = true; btn.textContent = "Please wait...";
+    try { await submit(form.email.value.trim(), form.password.value); }
+    catch (x) { show(friendly(x)); btn.disabled = false; btn.textContent = label; busy = false; }
+  });
+  document.getElementById("google").addEventListener("click", () => googleStart().catch(x => show(friendly(x))));
+}
+const skipIfSignedIn = () => onUser(u => { if (u && !busy) location.href = takeNext(); });
+
+export function setupLogin() {
+  if (new URLSearchParams(location.search).has("code") || new URLSearchParams(location.search).has("error")) {
+    busy = true;
+    show("Signing you in...", "ok");
+    googleFinish().catch(x => { busy = false; show(friendly(x)); });
+  }
+  skipIfSignedIn();
+  document.getElementById("reset")?.addEventListener("click", async e => {
+    e.preventDefault();
+    const email = document.getElementById("email").value.trim();
+    if (!email) return show('Enter your email address above, then click "Forgot password?".');
+    try { await sendReset(email); show("If this email is registered, a reset link has been sent. Check inbox and spam.", "ok"); }
+    catch (x) { show(friendly(x)); }
+  });
+  wireForm(async (email, password) => { await startSession(await signIn(email, password)); location.href = takeNext(); });
+}
+export function setupSignup() {
+  skipIfSignedIn();
+  wireForm(async (email, password) => {
+    const name = (document.getElementById("name")?.value || "").trim();
+    await startSession(await signUp(email, password));
+    if (name) await setDisplayName(name).catch(() => {});
+    location.href = "verify.html";
+  });
+}
+
+/* ---------- verification, onboarding, consent ---------- */
+export function isVerified(u) {
+  if (!u) return false;
+  if (u.emailVerified || u.providerData.some(p => p.providerId === "google.com")) return true;
+  try { return localStorage.getItem("gyaan_verified_" + u.uid) === "1"; } catch { return false; }
+}
+export function markVerified(u) { try { localStorage.setItem("gyaan_verified_" + u.uid, "1"); } catch {} }
+const onboardKey = u => "gyaan_onboard_" + u.uid;
+export const needsPassword = () => false;
+export async function onboardDone(u) {
+  if (!u) return false;
+  try { if (localStorage.getItem(onboardKey(u)) === "1") return true; } catch {}
+  const doc = await fsGetPath(["users", u.uid]).catch(() => null);
+  if (!doc?.onboard) return false;
+  try { localStorage.setItem(onboardKey(u), "1"); } catch {}
   return true;
 }
-
-async function stGoogleFinish(){
-  const params=Object.fromEntries(new URLSearchParams(location.search));
-  let saved=null;try{saved=JSON.parse(sessionStorage.getItem(ST_STATE))}catch{}
-  if(!saved||!params.state||params.state!==saved.state)return;
-  sessionStorage.removeItem(ST_STATE);
-  history.replaceState(null,"",location.pathname);
-  if(!params.code)throw new Error("Google sign-in was cancelled.");
-  W("Signing you in...","ok");
-  const r=await fetch(ST_API+"/auth/signinup",{method:"POST",headers:stHeaders,signal:AbortSignal.timeout(70000),
-    body:JSON.stringify({thirdPartyId:"google",redirectURIInfo:{redirectURIOnProviderDashboard:googleRedirect(),redirectURIQueryParams:params,pkceCodeVerifier:saved.pkce}})});
-  const j=await r.json().catch(()=>({}));
-  if(j.status!=="OK")throw new Error(j.reason||j.message||"Google sign-in failed. Please try again.");
-  const t=await fetch(ST_API+"/api/auth/firebase-token",{method:"POST",headers:{"st-auth-mode":"header",Authorization:"Bearer "+r.headers.get("st-access-token")}});
-  const k=await t.json().catch(()=>({}));
-  if(!t.ok||!k.token)throw new Error(k.error||"Login failed. Please try again.");
-  const cred=await stSign(c,k.token);
-  try{localStorage.setItem("gyaan_st_"+cred.user.uid,"1")}catch{}
-  location.href=takeNext();
+export async function saveOnboarding(u, { dob, gender, cls }) {
+  await fsSetPath(["users", u.uid], { onboard: { dob, gender, cls, ts: new Date().toISOString() } });
+  try { localStorage.setItem(onboardKey(u), "1"); } catch {}
 }
+const CONSENT_V = 1;
+const consentKey = u => "gyaan_consent_" + u.uid;
+const valid = c => !!(c && c.terms && c.privacy && c.v >= CONSENT_V);
+export function hasConsent(u) { try { return valid(JSON.parse(localStorage.getItem(consentKey(u)) || "null")); } catch { return false; } }
+function keepConsent(u, c) {
+  try {
+    localStorage.setItem(consentKey(u), JSON.stringify(c));
+    localStorage.setItem("gyaan_consent", JSON.stringify({ v: 2, policies: true, analytics: false, ts: c.ts }));
+  } catch {}
+  window.dispatchEvent(new Event("consent-changed"));
+}
+export async function giveConsent(u) {
+  const c = { v: CONSENT_V, terms: true, privacy: true, ts: new Date().toISOString() };
+  keepConsent(u, c);
+  if (u?.uid) await fsSetPath(["users", u.uid], { consent: c }).catch(() => {});
+}
+export async function consentOk(u) {
+  if (!u) return false;
+  if (hasConsent(u)) return true;
+  const doc = await fsGetPath(["users", u.uid]).catch(() => null);
+  if (!valid(doc?.consent)) return false;
+  keepConsent(u, doc.consent);
+  return true;
+}
+export async function withdrawConsent() {
+  try { if (user) localStorage.removeItem(consentKey(user)); localStorage.removeItem("gyaan_consent"); } catch {}
+  if (user) await fsSetPath(["users", user.uid], { consent: null }).catch(() => {});
+  window.dispatchEvent(new Event("consent-changed"));
+  await logout();
+}
+
+export function protectPage(run, opts = {}) {
+  const strict = opts.requireVerified !== false;
+  let done = false;
+  onUser(async u => {
+    if (!u) { location.href = "login.html" + (endReason ? "?reason=" + endReason : ""); return; }
+    if (done) return;
+    if (strict && !isVerified(u)) { location.href = "verify.html"; return; }
+    if (strict && !(await consentOk(u))) {
+      try {
+        const page = location.pathname.split("/").pop();
+        if (page) sessionStorage.setItem("gyaan_next", (/\.html?$/i.test(page) ? page : page + ".html") + location.search);
+      } catch {}
+      location.href = "verify.html";
+      return;
+    }
+    done = true;
+    session = watchSession(u);
+    run(u, false);
+  });
+}
+
+export async function setDisplayName(name) {
+  const s = getSession();
+  if (!s) return;
+  setSession({ ...s, user: { ...s.user, name } });
+  user = makeUser(getSession());
+  await fsSetPath(["users", user.uid], { name });
+}
+
+export async function logout() {
+  if (user) {
+    stopSession();
+    try { localStorage.removeItem(registered(user.uid)); } catch {}
+    await fsDeletePath(["users", user.uid, "devices", deviceId()]).catch(() => {});
+  }
+  await endSession("");
+}
+async function endSession(reason) {
+  const t = await token().catch(() => null);
+  if (t) await http("/auth/signout", { method: "POST", headers: { Authorization: "Bearer " + t }, timeout: 8000 }).catch(() => {});
+  dropSlot(reason);
+}
+
+/* ---------- data ---------- */
+export const toMs = t => (!t ? 0 : t.toMillis ? t.toMillis() : t.seconds !== undefined ? t.seconds * 1000 : typeof t === "number" ? t : Date.parse(t) || 0);
+const now = () => ({ $ts: 1 });                      // server apna time lagata hai
+const segments = path => path.flatMap(p => String(p).split("/"));
+const withId = d => ({ id: d.id, ...d.data });
+
+async function query(path, extra = {}) { return (await data({ op: "query", path: segments(path), ...extra })).docs; }
+export async function fsGetPath(path) {
+  const r = await data({ op: "get", path: segments(path) });
+  return r.exists ? { id: r.id, ...r.data } : null;
+}
+export async function fsSetPath(path, value, merge = true) {
+  await data({ op: merge ? "merge" : "set", path: segments(path), data: { ...value, updatedAt: now() } });
+}
+export async function fsUpdatePath(path, value) { await data({ op: "update", path: segments(path), data: value }); }
+export async function fsDeletePath(path) { await data({ op: "delete", path: segments(path) }); }
+export async function fsListPath(path) { return (await query(path)).map(withId); }
+export const fsList = col => fsListPath([col]);
+export const fsGet = (col, id) => fsGetPath([col, id]);
+export const fsSet = (col, id, value) => fsSetPath([col, id], value);
+export async function fsSave(col, id, value) {
+  if (id) { await fsSetPath([col, id], value); return id; }
+  return (await data({ op: "add", path: segments([col]), data: { ...value, createdAt: now() } })).id;
+}
+export const fsDelete = (col, id) => fsDeletePath([col, id]);
+export async function fsRecent(col, limit = 200) { return (await query([col], { order: ["createdAt", "desc"], limit })).map(withId); }
+export async function fsWhere(col, where) { return (await query([col], { where })).map(withId); }
+export const fsQuery = (col, field, value) => fsWhere(col, [[field, "==", value]]);
+export async function fsCount(col, where) { return (await data({ op: "count", path: segments([col]), where })).count; }
+export async function fsGroup(group, limit = 300) {
+  return (await data({ op: "query", group, limit })).docs.map(d => ({ id: d.id, path: d.path, ...d.data }));
+}
+
+export const fsWatchDoc = (path, cb, fail) => watch({ path: segments(path) }, m => cb(m.doc ? withId(m.doc) : null), fail);
+const watchRows = (path, extra, cb, fail) => watch({ path: segments(path), ...extra }, m => cb(m.docs.map(withId)), fail);
+export const fsWatchCol = (path, cb, fail) => watchRows(path, {}, cb, fail);
+export const fsWatchColLast = (path, limit, cb, fail) => watchRows(path, { order: ["ts", "desc"], limit }, cb, fail);
+export const fsWatchColCached = fsWatchColLast;
+export const fsWatchWhere = (col, where, cb, fail) => watchRows([col], { where }, cb, fail);
+export const fsWatchChatsCached = (uid, cb, fail) => fsWatchWhere("chats", [["participants", "array-contains", uid]], rows => {
+  try { localStorage.setItem("gyaan_cache_chats_" + uid, JSON.stringify({ at: Date.now(), rows })); } catch {}
+  cb(rows);
+}, fail);
+
+export function cacheGet(key) { try { return JSON.parse(localStorage.getItem("gyaan_cache_" + key) || "null"); } catch { return null; } }
+export async function fsListFresh(col) {
+  const rows = await fsList(col);
+  try { localStorage.setItem("gyaan_cache_" + col, JSON.stringify(rows)); } catch {}
+  return rows;
+}
+export async function checkAdmin(u) { return !!u && !!(await fsGet("admins", u.uid).catch(() => null)); }
+export async function adminDiag(u) {
+  try { return (await fsGet("admins", u.uid)) ? "ok" : "missing"; } catch (e) { return e.code || e.message || "error"; }
+}
+
+/* ---------- device id/info, export, images (pehle jaisa) ---------- */
+const deviceRandom=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),t=>t.toString(16).padStart(2,"0")).join("");
+const Pt="gyaan_device_id";const registered=t=>"gyaan_devreg_"+t;export function deviceId(){let t=null;try{t=localStorage.getItem(Pt)}catch{}if(!t){t=deviceRandom();try{localStorage.setItem(Pt,t)}catch{}}return t}export function deviceInfo(){const t=navigator.userAgent||"";let e="Unknown OS",a;(a=t.match(/Windows NT ([\d.]+)/))?e="Windows"+({"10.0":" 10/11","6.3":" 8.1","6.1":" 7"}[a[1]]||""):(a=t.match(/Android ([\d.]+)/))?e="Android "+a[1].split(".")[0]:/iPhone|iPod/.test(t)?e="iOS":/iPad/.test(t)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1?e="iPadOS":/Mac OS X/.test(t)?e="macOS":/CrOS/.test(t)?e="ChromeOS":/Linux/.test(t)&&(e="Linux");let o="Browser";/Edg\//.test(t)?o="Edge":/OPR\/|Opera/.test(t)?o="Opera":/SamsungBrowser/.test(t)?o="Samsung Internet":/Firefox\/|FxiOS/.test(t)?o="Firefox":/Chrome\/|CriOS/.test(t)?o="Chrome":/Safari\//.test(t)&&(o="Safari");const n=/iPad|Tablet/.test(t)||e==="iPadOS"||/Android/.test(t)&&!/Mobi/.test(t),r=!n&&/Mobi|iPhone|iPod|Android/.test(t);return{browser:o,os:e,type:n?"Tablet":r?"Phone":"Computer"}}function zt(t){if(t=String(t||""),t.includes(":"))return t.split(":").slice(0,2).join(":")+":••••";const e=t.split(".");return e.length===4?e[0]+"."+e[1]+".•.•":""}async function location_(){if((window.SITE_CONFIG||{}).locationLookup===!1)return{};try{const e=JSON.parse(sessionStorage.getItem("gyaan_loc")||"null");if(e)return e}catch{}try{const e=new AbortController,a=setTimeout(()=>e.abort(),4e3),o=await fetch("https://ipapi.co/json/",{signal:e.signal});clearTimeout(a);const n=await o.json();if(!o.ok||n.error)throw new Error("lookup failed");const r={city:n.city||"",region:n.region||"",country:n.country_name||"",ipMasked:zt(n.ip)};try{sessionStorage.setItem("gyaan_loc",JSON.stringify(r))}catch{}return r}catch{return{}}}
+export async function exportData(t){const e=async m=>{try{return await m()}catch{return null}},a=t.uid,[o,n,r,i,l]=await Promise.all([e(()=>fsGetPath(["users",a])),e(()=>fsListPath(["users",a,"devices"])),e(()=>fsListPath(["users",a,"progress"])),e(()=>fsQuery("results","uid",a)),e(()=>fsQuery("scores","uid",a))]);return o&&o.avatar&&(o.avatar="(profile photo omitted from export)"),{exportedAt:new Date().toISOString(),account:{uid:a,email:t.email,displayName:t.displayName||"",providers:(t.providerData||[]).map(m=>m.providerId),created:t.metadata&&t.metadata.creationTime,lastSignIn:t.metadata&&t.metadata.lastSignInTime},profile:o,devices:n,learningProgress:r,testResults:i,bestScores:l}}
+const L={};export async function saveImage(t){const e=deviceRandom().replace(/-/g,"").slice(0,20);return await fsSetPath(["images",e],{data:t,by:(currentUser()||{}).uid||""},!1),L[e]=t,e}export async function getImage(t){if(L[t])return L[t];const e=await fsGetPath(["images",t]);return L[t]=e?e.data:"",L[t]}
+
+/* ---------- devices / remote logout ---------- */
+let session = null, stops = [], beat = 0;
+export const sessionReady = () => session || Promise.resolve();
+function stopSession() { stops.forEach(f => f()); stops = []; clearInterval(beat); }
+function revoked(reason) {
+  endReason ||= reason;
+  stopSession();
+  try { localStorage.removeItem(registered(user.uid)); } catch {}
+  endSession(reason);
+}
+async function watchSession(u) {
+  try {
+    const uid = u.uid, path = ["users", uid, "devices", deviceId()], signedIn = toMs(u.metadata.lastSignInTime);
+    let known = false;
+    try { known = localStorage.getItem(registered(uid)) === "1"; } catch {}
+    const root = await fsGetPath(["users", uid]);
+    if (root && toMs(root.sessionsValidFrom) > signedIn) return revoked("revoked");
+    const device = await fsGetPath(path);
+    if (device) {
+      try { localStorage.setItem(registered(uid), "1"); } catch {}
+      if (Date.now() - toMs(device.lastActive) > 5 * 60000) fsUpdatePath(path, { lastActive: now() }).catch(() => {});
+    } else {
+      if (known) return revoked("removed");
+      await fsSetPath(path, { ...deviceInfo(), ...(await location_()), uid, email: u.email, name: u.displayName, loginAt: now(), lastActive: now() }, false);
+      try { localStorage.setItem(registered(uid), "1"); } catch {}
+    }
+    fsSetPath(["users", uid], { email: u.email }).catch(() => {});
+    stops.push(fsWatchDoc(path, d => { if (!d) revoked("removed"); }, () => {}));
+    stops.push(fsWatchDoc(["users", uid], d => { if (d && toMs(d.sessionsValidFrom) > signedIn) revoked("revoked"); }, () => {}));
+    beat = setInterval(() => { if (!document.hidden) fsUpdatePath(path, { lastActive: now() }).catch(() => {}); }, 5 * 60000);
+  } catch {}
+}
+export async function listDevices(uid) { return (await fsListPath(["users", uid, "devices"])).sort((a, b) => toMs(b.lastActive) - toMs(a.lastActive)); }
+export const removeDevice = (uid, id) => fsDeletePath(["users", uid, "devices", id]);
+export async function logoutOthers(uid) {
+  const mine = deviceId();
+  for (const d of await fsListPath(["users", uid, "devices"])) if (d.id !== mine) await fsDeletePath(["users", uid, "devices", d.id]);
+}
+export async function logoutEverywhere(uid) {
+  endReason = "all";
+  try { await fsSetPath(["users", uid], { sessionsValidFrom: now() }); } catch (e) { endReason = ""; throw e; }
+  stopSession();
+  for (const d of await fsListPath(["users", uid, "devices"])) await fsDeletePath(["users", uid, "devices", d.id]).catch(() => {});
+  try { localStorage.removeItem(registered(uid)); } catch {}
+  await call("/api/account/signout-all", {}).catch(() => {});
+  dropSlot("all");
+}
+
+/* ---------- account ---------- */
+export async function getUserDoc(uid) { return fsGetPath(["users", uid]).catch(() => null); }
+export async function saveUserDoc(value) { if (user) await fsSetPath(["users", user.uid], value); }
+export const savePrefsUp = prefs => saveUserDoc({ prefs });
+export const hasPassword = u => !!u && u.providerData.some(p => p.providerId === "password");
+export const isGoogleUser = u => !!u && u.providerData.some(p => p.providerId === "google.com");
+
+export async function changePassword(current, password) {
+  if (!current) throw err("auth/missing-password");
+  await call("/api/account/update", { current, password });
+}
+export async function changeEmail(current, email) {
+  await call("/api/account/update", { current, email });
+  const s = getSession();
+  setSession({ ...s, user: { ...s.user, email: email.trim().toLowerCase() } });
+  user = makeUser(getSession());
+}
+export async function sendReset(email) { await authPost("/auth/user/password/reset/token", fields({ email })); }
+
+export async function deleteAccount(current) {
+  const uid = user.uid;
+  if (hasPassword(user)) await signIn(user.email, current);      // data mitane se pehle password jaancho
+  stopSession();
+  endReason = "deleted";
+  const wipe = async col => { for (const r of await fsQuery(col, "uid", uid).catch(() => [])) await fsDelete(col, r.id).catch(() => {}); };
+  await wipe("results"); await wipe("scores");
+  for (const sub of ["devices", "progress"])
+    for (const r of await fsListPath(["users", uid, sub]).catch(() => [])) await fsDeletePath(["users", uid, sub, r.id]).catch(() => {});
+  for (const col of ["profiles", "profileStats"]) await fsDeletePath([col, uid]).catch(() => {});
+  for (const field of ["follower", "target"])
+    for (const r of await fsQuery("follows", field, uid).catch(() => [])) await fsDelete("follows", r.id).catch(() => {});
+  await fsDeletePath(["users", uid]).catch(() => {});
+  await call("/api/account/delete", { current });
+  setSession(null);
+  putAll(getAll().filter(a => a.slot !== slot));
+  try {
+    const rest = getAll();
+    localStorage.setItem(SLOT, String(rest.length ? rest[0].slot : 0));
+    Object.keys(localStorage).filter(k => k.includes(uid) || k.startsWith("gyaan_cache_") || k === "gyaan_prefs").forEach(k => localStorage.removeItem(k));
+  } catch {}
+  user = null;
+}
+
+/* ---------- progress, site settings ---------- */
+export async function saveProgress(id, value) { if (user) await fsSetPath(["users", user.uid, "progress", id], value); }
+export async function getProgress(id) { return user ? fsGetPath(["users", user.uid, "progress", id]) : null; }
+export async function listProgress() { return user ? fsListPath(["users", user.uid, "progress"]) : []; }
+
+export async function loadPublic() {
+  try { const c = JSON.parse(localStorage.getItem("gyaan_public") || "null"); if (c && Date.now() - c.at < 6e5) return c.d; } catch {}
+  let d = null;
+  try { const r = await http("/api/public", { timeout: 2500 }); if (r.ok) d = await r.json(); } catch {}
+  if (!d) return { site: null, banner: null };
+  try { localStorage.setItem("gyaan_public", JSON.stringify({ at: Date.now(), d })); } catch {}
+  return d;
+}
+export async function loadSite() { return (await loadPublic()).site || null; }
+export async function saveSite(site) { await fsSetPath(["settings", "site"], site); localStorage.removeItem("gyaan_public"); }
+export async function saveBanner(items) { await fsSetPath(["settings", "banner"], { items }, false); localStorage.removeItem("gyaan_public"); }

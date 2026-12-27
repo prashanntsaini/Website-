@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=44"></script>
+  <script src="clean-url.js?v=47"></script>
 <meta charset="UTF-8">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Messages | Gyaan Hub</title>
 <meta name="description" content="Chat with other students on Gyaan Hub.">
@@ -29,23 +27,18 @@
 <meta name="twitter:title" content="Messages | Gyaan Hub">
 <meta name="twitter:description" content="Chat with other students on Gyaan Hub.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=44">
-<link rel="modulepreload" href="community.js?v=44">
-<link rel="modulepreload" href="media.js?v=44">
-<link rel="modulepreload" href="files.js?v=44">
-<link rel="modulepreload" href="player-utils.js?v=44">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="modulepreload" href="auth.js?v=47">
+<link rel="modulepreload" href="community.js?v=47">
+<link rel="modulepreload" href="media.js?v=47">
+<link rel="modulepreload" href="files.js?v=47">
+<link rel="modulepreload" href="player-utils.js?v=47">
+<link rel="stylesheet" href="style.css?v=47">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=44"></script>
-<script src="theme.js?v=44"></script>
-<script src="icons.js?v=44"></script>
-<link rel="stylesheet" href="chat-ui.css?v=44">
+<script src="site-config.js?v=47"></script>
+<script src="theme.js?v=47"></script>
+<script src="icons.js?v=47"></script>
+<link rel="stylesheet" href="chat-ui.css?v=47">
 <style>.spin-c{display:inline-block;width:32px;height:32px;border-radius:50%;border:3px solid rgba(127,127,127,.3);border-top-color:currentColor;animation:spin-c .8s linear infinite}@keyframes spin-c{to{transform:rotate(360deg)}}</style>
 </head>
 <body class="msg-page">
@@ -74,13 +67,13 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=44";
-  import * as C from "./community.js?v=44";
-  import { initLightbox } from "./media.js?v=44";
-  import * as CALL from "./calls.js?v=44";
-  import * as GC from "./groupcall.js?v=44";
-  import * as PR from "./presence.js?v=44";
-  import * as UP from "./uploads.js?v=44";
+  import { protectPage } from "./auth.js?v=47";
+  import * as C from "./community.js?v=47";
+  import { initLightbox } from "./media.js?v=47";
+  import * as CALL from "./calls.js?v=47";
+  import * as GC from "./groupcall.js?v=47";
+  import * as PR from "./presence.js?v=47";
+  import * as UP from "./uploads.js?v=47";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
@@ -137,7 +130,7 @@
   }
   window.addEventListener("gc-change", () => checkGc());
   const chatHidden = c => { const h = hidden[c.id]; return !!(h && h.clearedAt && h.clearedAt >= (c.lastTs || 0)); };
-  // The chat list is a live listener: Firestore sends only the chats that changed, nothing is re-read while it is quiet.
+  // The chat list is a live listener: the server sends only the chats that changed, nothing is re-read while it is quiet.
   function watchList() {
     if (unsubList) return;
     // show the last saved list at once (not tappable until live data arrives)
@@ -613,7 +606,7 @@
     } catch (e) {
       if (att) F.deleteFile(att, { type: "chat", cid: cur.cid });      // do not leave a stored file behind if the message failed
       const bar = $("pbar"); if (bar) bar.hidden = true; const pp = $("pp"); if (pp) pp.textContent = "";
-      C.toast(e && e.code === "permission-denied" ? "This could not be sent. The student may not accept messages from you, or the updated Firestore/Storage rules are not published yet." : (e && e.code ? C.errText(e) : (e.message || "Could not send.")), 7000);
+      C.toast(e && e.code === "permission-denied" ? "This could not be sent. The student may not accept messages from you." : (e && e.code ? C.errText(e) : (e.message || "Could not send.")), 7000);
     }
     sending = false; btn.disabled = false; $("attach").disabled = false; ta.focus();
   }
@@ -779,7 +772,7 @@
   });
 
   /* ---------- chat background: shared, so BOTH students see the same wallpaper ----------
-     Stored in Firestore at chats/{cid}/bg/current and watched live. "Only for me" keeps a private copy on this phone instead. */
+     Stored at chats/{cid}/bg/current and watched live. "Only for me" keeps a private copy on this phone instead. */
   const BG_PRESETS = [
     ["Midnight", "#0b1020"], ["Graphite", "#1c1d22"], ["Forest", "linear-gradient(160deg,#0f2d24,#1d5b45)"], ["Ocean", "linear-gradient(160deg,#08203e,#1b6ca8)"],
     ["Sunset", "linear-gradient(160deg,#42275a,#e0636b)"], ["Violet", "linear-gradient(160deg,#1e1450,#6a4bd8)"], ["Rose", "linear-gradient(160deg,#4a1330,#c9486f)"], ["Sand", "#efe6d6"], ["Sky", "linear-gradient(160deg,#cfe8ff,#ffffff)"]
@@ -828,7 +821,7 @@
     if (b.k === "img") { const d = Math.max(0, Math.min(70, +(previewDim != null ? previewDim : b.dim) || 0)) / 100; box.style.background = `linear-gradient(rgba(0,0,0,${d}),rgba(0,0,0,${d})) center/cover no-repeat, url("${b.v}") center/cover no-repeat`; }
     else box.style.background = b.v;
   }
-  // the photo is shrunk so it fits in one Firestore document (under 900 KB)
+  // the photo is shrunk so it fits in one database document (under 900 KB)
   function bgFromFile(f) {
     return new Promise((res, rej) => {
       if (!/^image\//.test(f.type)) return rej(new Error("Please choose a photo."));
@@ -866,7 +859,7 @@
       sharedBg = { ...obj, by: me.uid, ts: Date.now() }; applyBg();
     } catch (e) {
       bgLocalSave(obj); applyBg();
-      C.toast("Could not share the background, so it is saved only for you. (Publish the updated firestore.rules.)", 7000);
+      C.toast("Could not share the background, so it is saved only for you.", 7000);
     }
   }
   function openBg() {
@@ -988,7 +981,7 @@
         const gid = t.group ? t.id : "";
         if (!gid) { const c = await C.canMessage(me.uid, t.id, t.prof); if (!c.ok) { fail = c.why; continue; } }
         let att = m.att || null;
-        if (att && att.store === "fs") {
+        if (att && (att.store === "fs" || att.store === "tg")) {
           const url = await F.fileUrl(att, scopeOfChat()), blob = await (await fetch(url)).blob();
           const file = new File([blob], att.name || "file", { type: att.mime || blob.type });
           if (!gid) await C.ensureChat(me.uid, t.id);
@@ -1127,7 +1120,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=44").then(m => {
+    import("./accounts-ui.js?v=47").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -1147,7 +1140,7 @@
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=44"></script>
+<script type="module" src="layout.js?v=47"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>

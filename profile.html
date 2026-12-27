@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=44"></script>
+  <script src="clean-url.js?v=47"></script>
 <meta charset="UTF-8">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile | Gyaan Hub</title>
 <meta name="description" content="A student profile on Gyaan Hub: posts, reels and followers.">
@@ -29,22 +27,17 @@
 <meta name="twitter:title" content="Profile | Gyaan Hub">
 <meta name="twitter:description" content="A student profile on Gyaan Hub: posts, reels and followers.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=44">
-<link rel="modulepreload" href="community.js?v=44">
-<link rel="modulepreload" href="media.js?v=44">
-<link rel="modulepreload" href="files.js?v=44">
-<link rel="modulepreload" href="player-utils.js?v=44">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="modulepreload" href="auth.js?v=47">
+<link rel="modulepreload" href="community.js?v=47">
+<link rel="modulepreload" href="media.js?v=47">
+<link rel="modulepreload" href="files.js?v=47">
+<link rel="modulepreload" href="player-utils.js?v=47">
+<link rel="stylesheet" href="style.css?v=47">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=44"></script>
-<script src="theme.js?v=44"></script>
-<script src="icons.js?v=44"></script>
+<script src="site-config.js?v=47"></script>
+<script src="theme.js?v=47"></script>
+<script src="icons.js?v=47"></script>
 </head>
 <body class="pf-page">
 <header class="nav">
@@ -62,10 +55,10 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=44";
-  import * as C from "./community.js?v=44";
-  import * as UP from "./uploads.js?v=44";
-  import { initLightbox } from "./media.js?v=44";
+  import { protectPage } from "./auth.js?v=47";
+  import * as C from "./community.js?v=47";
+  import * as UP from "./uploads.js?v=47";
+  import { initLightbox } from "./media.js?v=47";
   initLightbox();
   const $ = id => document.getElementById(id);
   const { esc } = C;
@@ -608,7 +601,7 @@
 
   protectPage(async (user, demo) => {
     me = user;
-    if (demo || C.A.isDemo()) { $("app").innerHTML = `<div class="panel cm-lock"><div class="big">${ic("plug")}</div><h2>Real account needed</h2><p class="cm-sub">The community works only with a real Firebase account (not demo mode).</p></div>`; return; }
+    if (demo || C.A.isDemo()) { $("app").innerHTML = `<div class="panel cm-lock"><div class="big">${ic("plug")}</div><h2>Real account needed</h2><p class="cm-sub">The community works only with a real account.</p></div>`; return; }
     try {
       wantedCode = params.get("c") || params.get("user") || "";
       // my own profile and (if a username link was opened) the lookup run together
@@ -625,7 +618,7 @@
     }
   });
 </script>
-<script type="module" src="layout.js?v=44"></script>
+<script type="module" src="layout.js?v=47"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

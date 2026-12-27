@@ -1,5 +1,5 @@
-// Home/Dashboard banner: admin ke 4 images, swipe + auto scroll. Server se aata hai, Firestore read 0.
-import { loadPublic } from "./auth.js?v=44";
+// Home/Dashboard banner: admin ke 4 images, swipe + auto scroll. Server se aata hai.
+import { loadPublic } from "./auth.js?v=47";
 
 const safe = u => /^(https:\/\/|[\w./-]+\.html)/i.test(u || "") ? u : "";
 

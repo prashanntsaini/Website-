@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=44"></script>
+  <script src="clean-url.js?v=47"></script>
 <meta charset="UTF-8">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Panel | Gyaan Hub</title>
 <meta name="description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
@@ -29,12 +27,12 @@
 <meta name="twitter:title" content="Admin Panel | Gyaan Hub">
 <meta name="twitter:description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=47">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=44"></script>
-<script src="theme.js?v=44"></script>
-<script src="icons.js?v=44"></script>
+<script src="site-config.js?v=47"></script>
+<script src="theme.js?v=47"></script>
+<script src="icons.js?v=47"></script>
 </head>
 <body>
 <header class="nav">
@@ -168,6 +166,12 @@ question,A,B,C,D,answer
       <!-- Site -->
       <section id="tab-site" style="padding:0;display:none">
         <div class="panel">
+          <h2>Copy old files to Tigris</h2>
+          <p class="hint">Copies old post, reel and chat files to Tigris. Old data is not deleted. Keep this page open.</p>
+          <div class="acts"><button class="btn btn-gold" id="mig-btn">Copy old files</button></div>
+          <p class="hint" id="mig-msg" style="white-space:pre-wrap"></p>
+        </div>
+        <div class="panel">
           <h2>Home banner (up to 4 images)</h2>
           <p class="sub" style="margin-bottom:16px">Shown on the Home page and Dashboard. Wide pictures (16:7, for example 1280 x 560) fit best.</p>
           <div class="field bn-slot"><label>Banner 1</label><img class="bn-prev" alt="" hidden style="width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:12px;margin-bottom:8px">
@@ -226,15 +230,15 @@ question,A,B,C,D,answer
 </main>
 
 <script type="module">
-  import { protectPage, adminDiag, fsList, fsRecent, fsSave, fsDelete, fsGroup, toMs, loadSite, saveSite, saveBanner, fsGetPath } from "./auth.js?v=44";
-  import { compressImage } from "./media.js?v=44";
-  import { isSafeUrl, normalizeImgUrl } from "./player-utils.js?v=44";
-  import { parseQuestions } from "./qimport.js?v=44";
-  import { uploadQuestionImage, hydrate, initLightbox } from "./media.js?v=44";
+  import { protectPage, adminDiag, fsList, fsRecent, fsSave, fsDelete, fsGroup, toMs, loadSite, saveSite, saveBanner, fsGetPath } from "./auth.js?v=47";
+  import { compressImage } from "./media.js?v=47";
+  import { isSafeUrl, normalizeImgUrl } from "./player-utils.js?v=47";
+  import { parseQuestions } from "./qimport.js?v=47";
+  import { uploadQuestionImage, hydrate, initLightbox } from "./media.js?v=47";
   initLightbox();
-  import { materials as sample } from "./materials.js?v=44";
-  import * as SUB from "./sub.js?v=44";
-  import * as C from "./community.js?v=44";
+  import { materials as sample } from "./materials.js?v=47";
+  import * as SUB from "./sub.js?v=47";
+  import * as C from "./community.js?v=47";
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -346,7 +350,7 @@ question,A,B,C,D,answer
       const ref = await uploadQuestionImage(f);
       if (j === undefined) qs[i].img = ref; else qs[i].optImgs[j] = ref;
       renderQs(); note("Image added.");
-    } catch (e) { note("Image upload failed: " + (e.code === "permission-denied" ? "publish the new Firestore rules from the README (images collection)." : (e.message || e.code)), "err"); }
+    } catch (e) { note("Image upload failed: " + (e.message || e.code), "err"); }
   });
   $("t-qs").addEventListener("click", e => {
     const b = e.target.closest("[data-img]"); if (!b) return;
@@ -544,7 +548,7 @@ question,A,B,C,D,answer
   }
   async function loadLogins() {
     try { logins = (await fsGroup("devices", 400)).sort((a, b) => toMs(b.lastActive) - toMs(a.lastActive)); drawLogins(); }
-    catch (e) { $("l-body").innerHTML = '<tr><td colspan="5">Could not load: ' + esc(e.code || e.message) + '. Publish the new Firestore rules from the README (collection group “devices”).</td></tr>'; }
+    catch (e) { $("l-body").innerHTML = '<tr><td colspan="5">Could not load: ' + esc(e.code || e.message) + '. Only admins can see logins.</td></tr>'; }
   }
   $("l-search").addEventListener("input", drawLogins);
   $("l-refresh").addEventListener("click", loadLogins);
@@ -590,7 +594,7 @@ question,A,B,C,D,answer
   $("st-save").addEventListener("click", async () => {
     const data = { name: $("st-name").value.trim(), logo: $("st-logo").value.trim(), contact: $("st-contact").value.trim() };
     if (data.contact && !/^\S+@\S+\.\S+$/.test(data.contact)) return note("Please enter a valid contact e-mail.", "err");
-    try { await writeSite(data); } catch (e) { note("Could not save: " + (e.code === "permission-denied" ? "publish the new Firestore rules from the README (settings collection)." : (e.code || e.message)), "err"); }
+    try { await writeSite(data); } catch (e) { note("Could not save: " + (e.message || e.code), "err"); }
   });
   $("st-reset").addEventListener("click", async () => { try { await writeSite({ name: "", logo: "", contact: "" }); } catch (e) { note("Could not save: " + (e.code || e.message), "err"); } });
 
@@ -603,12 +607,8 @@ question,A,B,C,D,answer
     $("deny").className = "msg"; $("deny").textContent = "";
     if (diag !== "ok") {
       const why = diag === "missing"
-        ? "The admin document was not found. In Firestore (Data tab) create collection <b>admins</b>, Document ID <b>" + esc(user.uid) + "</b>, field <b>role</b> = <b>admin</b>."
-        : diag === "permission-denied"
-        ? "Firestore rules are blocking access. Open <b>Firestore Database → Rules</b> (not Realtime Database), paste the rules from the README and press Publish."
-        : diag === "timeout"
-        ? "Could not reach Firestore. Open <b>Firebase Console → Firestore Database</b> and make sure a database is created (Singapore is fine), then check your internet and refresh."
-        : "Firestore returned an error: <b>" + esc(diag) + "</b>. Make sure the Firestore database is created and named (default).";
+        ? "This account is not an admin. On Render, add the UID below to the <b>ADMIN_UIDS</b> environment variable and redeploy."
+        : "Could not check admin access: <b>" + esc(diag) + "</b>. The server may be waking up, refresh in a minute.";
       $("deny").className = "msg err";
       $("deny").innerHTML = "<b>No admin access.</b> " + why + "<br><small>Your UID: " + esc(user.uid) + "</small>";
       return;
@@ -616,10 +616,27 @@ question,A,B,C,D,answer
     $("app").style.display = "block";
     renderQs();
     try { await loadTests(); await loadMaterials(); }
-    catch (e) { note("Could not load data: " + (e.code || e.message) + ". Check that the Firestore rules are published.", "err"); }
+    catch (e) { note("Could not load data: " + (e.code || e.message) + ". Check that the server is running.", "err"); }
   });
 </script>
-<script type="module" src="layout.js?v=44"></script>
+<script type="module" src="layout.js?v=47"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<script type="module">
+  import { storageCall } from "./backend-client.js?v=47";
+  const btn = document.getElementById("mig-btn"), msg = document.getElementById("mig-msg");
+  btn.onclick = async () => {
+    btn.disabled = true;
+    let step = { phase: "posts", after: "" }, copied = 0; const failed = [];
+    try {
+      while (step) {
+        const r = await storageCall("migrate", step);
+        copied += r.copied; failed.push(...r.failed); step = r.next;
+        msg.textContent = `Copied: ${copied}  Failed: ${failed.length}` + (step ? "  (working...)" : "  Done.");
+      }
+      if (failed.length) msg.textContent += "\n" + failed.slice(0, 20).join("\n");
+    } catch (e) { msg.textContent = `Stopped after ${copied} files: ${e.message}. Press the button again.`; }
+    btn.disabled = false;
+  };
+</script>
 </body>
 </html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Set a new password | Gyaan Hub</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="style.css?v=47">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>Set a new password</h1>
+    <div id="msg" class="msg"></div>
+    <form id="form">
+      <div class="field"><label for="password">New password</label><input id="password" type="password" minlength="8" autocomplete="new-password" required></div>
+      <button class="btn btn-gold btn-block" type="submit">Save password</button>
+    </form>
+    <p class="alt"><a href="login.html">Back to sign in</a></p>
+  </div>
+</div>
+<script type="module">
+  import { http } from "./net.js?v=47";
+  const token = new URLSearchParams(location.search).get("token");
+  const msg = (t, k = "err") => { const m = document.getElementById("msg"); m.className = "msg " + k; m.textContent = t; };
+  if (!token) msg("This link is not valid. Use Forgot password on the sign in page.");
+  document.getElementById("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      const r = await http("/auth/user/password/reset", { method: "POST", body: { method: "token", token,
+        formFields: [{ id: "password", value: e.target.password.value }] } });
+      const j = await r.json();
+      if (j.status === "OK") { e.target.hidden = true; return msg("Password changed. You can sign in now.", "ok"); }
+      msg(j.formFields?.[0]?.error || "This link has expired. Request a new one.");
+    } catch (x) { msg(x.message); }
+  });
+</script>
+</body>
+</html>

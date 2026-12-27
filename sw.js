@@ -1,1 +1,23 @@
-self.addEventListener("push",e=>{let t={};try{t=e.data.json().data||{}}catch{}e.waitUntil(self.registration.showNotification(t.title||"Gyaan Hub",{body:t.body||"नया message",icon:"/icon-192.png",tag:t.cid}))}),self.addEventListener("notificationclick",e=>{e.notification.close(),e.waitUntil(clients.openWindow("/messages.html"))}),self.addEventListener("install",()=>self.skipWaiting()),self.addEventListener("activate",e=>e.waitUntil(clients.claim())),self.addEventListener("fetch",e=>{const t=e.request,a=new URL(t.url),o=a.hostname==="www.gstatic.com"&&a.pathname.startsWith("/firebasejs/");if(!(t.method!=="GET"||a.origin!==location.origin&&!o)){if(o||/\.(js|css)$/.test(a.pathname)&&a.searchParams.has("v")){e.respondWith(caches.open("gyaan-offline-v1").then(async n=>{const s=await n.match(t);if(s)return s;const i=await fetch(t);if(i.status===200){const c=i.clone();e.waitUntil((o?Promise.resolve():n.delete(t,{ignoreSearch:!0})).then(()=>n.put(t,c)))}return i}));return}e.respondWith(fetch(t).then(n=>{if(n.status===200){const s=n.clone();caches.open("gyaan-offline-v1").then(i=>i.put(t,s))}return n}).catch(async()=>await caches.match(t,{ignoreSearch:t.mode==="navigate"})||Response.error()))}});
+const CACHE = "gyaan-offline-v2";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(caches.keys()
+  .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  .then(() => clients.claim())));
+self.addEventListener("fetch", e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  if (/\.(js|css)$/.test(url.pathname) && url.searchParams.has("v")) {   // versioned file: cache pehle
+    e.respondWith(caches.open(CACHE).then(async c => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.status === 200) { const copy = res.clone(); e.waitUntil(c.delete(req, { ignoreSearch: true }).then(() => c.put(req, copy))); }
+      return res;
+    }));
+    return;
+  }
+  e.respondWith(fetch(req).then(res => {
+    if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    return res;
+  }).catch(async () => (await caches.match(req, { ignoreSearch: req.mode === "navigate" })) || Response.error()));
+});

@@ -2,8 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="error-code" content="404">
@@ -97,7 +95,7 @@
 
   /* the water scene is decoration: if it fails, the text and buttons above still work */
   try {
-    const { mountWater } = await import("./error-water.js?v=44");
+    const { mountWater } = await import("./error-water.js?v=47");
     const digits = offline ? ["O", "F", "F"] : /^\d{3}$/.test(code) ? code.split("") : ["?", "!", "?"];
     const sea = mountWater($("sea"), { digits, getTop: () => $("top").getBoundingClientRect().bottom });
     if (sea) {

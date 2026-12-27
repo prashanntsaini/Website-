@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=44"></script>
+  <script src="clean-url.js?v=47"></script>
 <meta charset="UTF-8">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Reels | Gyaan Hub</title>
 <meta name="description" content="Watch short study reels shared by students on Gyaan Hub.">
@@ -29,20 +27,15 @@
 <meta name="twitter:title" content="Reels | Gyaan Hub">
 <meta name="twitter:description" content="Watch short study reels shared by students on Gyaan Hub.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="auth.js?v=44">
-<link rel="modulepreload" href="community.js?v=44">
-<link rel="modulepreload" href="files.js?v=44">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="modulepreload" href="auth.js?v=47">
+<link rel="modulepreload" href="community.js?v=47">
+<link rel="modulepreload" href="files.js?v=47">
+<link rel="stylesheet" href="style.css?v=47">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=44"></script>
-<script src="theme.js?v=44"></script>
-<script src="icons.js?v=44"></script>
+<script src="site-config.js?v=47"></script>
+<script src="theme.js?v=47"></script>
+<script src="icons.js?v=47"></script>
 <style>
   html,body{height:100%;overflow:hidden;background:#000}
   body{background-image:none}
@@ -132,9 +125,9 @@
 </div>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=44";
-  import * as C from "./community.js?v=44";
-  import { onReel } from "./mistakes.js?v=44";
+  import { protectPage } from "./auth.js?v=47";
+  import * as C from "./community.js?v=47";
+  import { onReel } from "./mistakes.js?v=47";
   const $ = id => document.getElementById(id);
   const { esc } = C;
   const ic = (n, c) => window.ic ? window.ic(n, c) : "";
@@ -409,7 +402,7 @@
 
   protectPage(async u => {
     me = u;
-    import("./calls.js?v=44").then(m => m.initCalls(u)).catch(() => {});
+    import("./calls.js?v=47").then(m => m.initCalls(u)).catch(() => {});
     await loadFollowing();
     build("explore");
   });
