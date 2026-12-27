@@ -126,6 +126,7 @@
 
 <script type="module">
   import { protectPage } from "./auth.js?v=48";
+  import { call } from "./net.js?v=48";
   import * as C from "./community.js?v=48";
   import { onReel } from "./mistakes.js?v=48";
   const $ = id => document.getElementById(id);
@@ -171,6 +172,11 @@
     let rows = lists.flat().filter(p => p.media && p.media.kind === "video");
     // newest first, but mix authors so one person does not fill the whole feed
     rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if (seg === "explore") {   // feed par dali gayi videos bhi reels mein
+      const d = await call("/api/feed").catch(() => null), have = new Set(rows.map(r => r.id));
+      (d && d.posts || []).forEach(p => { if (p.media && p.media.kind === "video" && !have.has(p.id) && !/^#story\b/i.test(p.caption || "")) rows.push(p); });
+      rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    }
     return rows.slice(0, 60);
   }
 

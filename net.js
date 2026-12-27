@@ -61,7 +61,7 @@ export async function call(path, body, method = body ? "POST" : "GET") {
 const READ_API = "https://gyaan-backend-zqli.onrender.com";
 let skipUntil = 0;
 async function readExtra(body) {
-  if (Date.now() < skipUntil) return [];
+  return [];
   try {
     const t = await token();
     const r = await fetch(READ_API + "/api/data", { method: "POST", signal: AbortSignal.timeout(2500),
