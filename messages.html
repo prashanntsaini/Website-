@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=47"></script>
+  <script src="clean-url.js?v=48"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Messages | Gyaan Hub</title>
@@ -27,18 +27,18 @@
 <meta name="twitter:title" content="Messages | Gyaan Hub">
 <meta name="twitter:description" content="Chat with other students on Gyaan Hub.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="modulepreload" href="auth.js?v=47">
-<link rel="modulepreload" href="community.js?v=47">
-<link rel="modulepreload" href="media.js?v=47">
-<link rel="modulepreload" href="files.js?v=47">
-<link rel="modulepreload" href="player-utils.js?v=47">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="modulepreload" href="auth.js?v=48">
+<link rel="modulepreload" href="community.js?v=48">
+<link rel="modulepreload" href="media.js?v=48">
+<link rel="modulepreload" href="files.js?v=48">
+<link rel="modulepreload" href="player-utils.js?v=48">
+<link rel="stylesheet" href="style.css?v=48">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=47"></script>
-<script src="theme.js?v=47"></script>
-<script src="icons.js?v=47"></script>
-<link rel="stylesheet" href="chat-ui.css?v=47">
+<script src="site-config.js?v=48"></script>
+<script src="theme.js?v=48"></script>
+<script src="icons.js?v=48"></script>
+<link rel="stylesheet" href="chat-ui.css?v=48">
 <style>.spin-c{display:inline-block;width:32px;height:32px;border-radius:50%;border:3px solid rgba(127,127,127,.3);border-top-color:currentColor;animation:spin-c .8s linear infinite}@keyframes spin-c{to{transform:rotate(360deg)}}</style>
 </head>
 <body class="msg-page">
@@ -67,13 +67,13 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=47";
-  import * as C from "./community.js?v=47";
-  import { initLightbox } from "./media.js?v=47";
-  import * as CALL from "./calls.js?v=47";
-  import * as GC from "./groupcall.js?v=47";
-  import * as PR from "./presence.js?v=47";
-  import * as UP from "./uploads.js?v=47";
+  import { protectPage } from "./auth.js?v=48";
+  import * as C from "./community.js?v=48";
+  import { initLightbox } from "./media.js?v=48";
+  import * as CALL from "./calls.js?v=48";
+  import * as GC from "./groupcall.js?v=48";
+  import * as PR from "./presence.js?v=48";
+  import * as UP from "./uploads.js?v=48";
   const $ = id => document.getElementById(id);
   const { esc, F } = C;
   const ic = n => window.ic ? window.ic(n) : "";
@@ -1120,7 +1120,7 @@
 
   protectPage(async (user, demo) => {
     me = user; setTimeout(runSched, 1500);
-    import("./accounts-ui.js?v=47").then(m => {
+    import("./accounts-ui.js?v=48").then(m => {
       const nm = m.currentAccountName(); if (nm) $("accname").textContent = nm;
       $("accbtn").addEventListener("click", m.openAccountSheet);
     });
@@ -1140,7 +1140,7 @@
     } catch (e) { $("list").innerHTML = `<div class="empty">${esc(C.errText(e))}</div>`; }
   });
 </script>
-<script type="module" src="layout.js?v=47"></script>
+<script type="module" src="layout.js?v=48"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>

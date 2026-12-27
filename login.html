@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=47"></script>
+  <script src="clean-url.js?v=48"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sign In | Gyaan Hub</title>
@@ -27,12 +27,12 @@
 <meta name="twitter:title" content="Sign In | Gyaan Hub">
 <meta name="twitter:description" content="Sign in to Gyaan Hub to open your notes, papers and tests.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=47"></script>
-<script src="theme.js?v=47"></script>
-<script src="icons.js?v=47"></script>
+<script src="site-config.js?v=48"></script>
+<script src="theme.js?v=48"></script>
+<script src="icons.js?v=48"></script>
 </head>
 <body>
 <div class="auth-wrap">
@@ -50,7 +50,7 @@
     </form>
     <div class="divider">OR</div>
     <button id="google" class="btn btn-ghost btn-block" type="button">
-      Continue with Google
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align:-4px;margin-right:10px"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.100-.4-4.600H24v9h12.9c-.6 3-2.300 5.500-4.800 7.200l7.700 6c4.500-4.200 7.200-10.400 7.200-17.600z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.200.8-4.600l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.500 2.600 10.800l7.900-6.2z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.3 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.6 48 24 48z"/></svg>Continue with Google
     </button>
     <p class="alt">Don't have an account? <a href="signup.html">Sign Up</a></p>
     <p class="alt"><a href="index.html" style="color:var(--muted);font-weight:500">Back to home</a></p>
@@ -69,7 +69,7 @@
   });
 </script>
 <script type="module">
-  import { setupLogin, isAddingAccount, cancelAddAccount } from "./auth.js?v=47";
+  import { setupLogin, isAddingAccount, cancelAddAccount } from "./auth.js?v=48";
   setupLogin();
   if (isAddingAccount()) {
     document.getElementById("add-banner").hidden = false;
@@ -79,7 +79,7 @@
   const texts = { revoked: "You were signed out because the account was logged out from all devices.", removed: "This device was logged out from another device.", all: "You were signed out from all devices.", deleted: "Your account and its data were deleted." };
   if (why && texts[why]) { const m = document.getElementById("msg"); m.className = "msg ok"; m.textContent = texts[why]; }
 </script>
-<script type="module" src="layout.js?v=47"></script>
+<script type="module" src="layout.js?v=48"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>

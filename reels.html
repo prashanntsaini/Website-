@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=47"></script>
+  <script src="clean-url.js?v=48"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Reels | Gyaan Hub</title>
@@ -27,15 +27,15 @@
 <meta name="twitter:title" content="Reels | Gyaan Hub">
 <meta name="twitter:description" content="Watch short study reels shared by students on Gyaan Hub.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="modulepreload" href="auth.js?v=47">
-<link rel="modulepreload" href="community.js?v=47">
-<link rel="modulepreload" href="files.js?v=47">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="modulepreload" href="auth.js?v=48">
+<link rel="modulepreload" href="community.js?v=48">
+<link rel="modulepreload" href="files.js?v=48">
+<link rel="stylesheet" href="style.css?v=48">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=47"></script>
-<script src="theme.js?v=47"></script>
-<script src="icons.js?v=47"></script>
+<script src="site-config.js?v=48"></script>
+<script src="theme.js?v=48"></script>
+<script src="icons.js?v=48"></script>
 <style>
   html,body{height:100%;overflow:hidden;background:#000}
   body{background-image:none}
@@ -125,9 +125,9 @@
 </div>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=47";
-  import * as C from "./community.js?v=47";
-  import { onReel } from "./mistakes.js?v=47";
+  import { protectPage } from "./auth.js?v=48";
+  import * as C from "./community.js?v=48";
+  import { onReel } from "./mistakes.js?v=48";
   const $ = id => document.getElementById(id);
   const { esc } = C;
   const ic = (n, c) => window.ic ? window.ic(n, c) : "";
@@ -224,13 +224,13 @@
     feed.innerHTML = rows.map((r, i) => itemHtml(r, am[r.uid] || { name: "Student" }, i)).join("");
     feed.scrollTop = 0;
     active = -1;
-    for (let k = 0; k <= AHEAD; k++) { ensureSrc(k); if (items[k]) watchMeta(items[k].id); }   // first reel + next 3 start loading right now
+    ensureSrc(0); if (items[0]) watchMeta(items[0].id);   // sirf pehli reel, taaki poora net usi ko mile
     watcher.disconnect();
     feed.querySelectorAll(".rv-item").forEach(el => watcher.observe(el));
   }
 
   /* ---------- playback: only the visible reel plays, neighbours are pre-loaded ---------- */
-  const AHEAD = 3, BEHIND = 1;
+  const AHEAD = 1, BEHIND = 1;
   function ensureSrc(i) {
     const el = feed.querySelector(`.rv-item[data-i="${i}"]`); if (!el) return;
     const v = el.querySelector("video"); if (!v) return;
@@ -243,6 +243,9 @@
     const p = items[i];
     C.F.fileUrl(p.media, { type: "post" }).then(url => {
       v.src = url; v.load();
+      if (v.dataset.wired) { if (i === active) play(v); return; }
+      v.dataset.wired = "1";
+      v.addEventListener("playing", () => { if (i === active) ensureSrc(i + 1); });   // current chalne ke baad agli
       v.addEventListener("loadeddata", () => { const s = el.querySelector(".rv-spin"); if (s) s.remove(); }, { once: true });
       v.addEventListener("playing", () => { const s = el.querySelector(".rv-spin"); if (s) s.remove(); }, { once: true });
       v.addEventListener("waiting", () => { if (i === active && !el.querySelector(".rv-spin")) { const d = document.createElement("div"); d.className = "rv-spin"; el.insertBefore(d, el.querySelector(".rv-shade")); } });
@@ -254,12 +257,12 @@
   // load the current reel first, then the next 3 (and 1 behind) so swiping is instant
   function preloadAround(i) {
     ensureSrc(i);
-    for (let k = 1; k <= AHEAD; k++) ensureSrc(i + k);
-    for (let k = 1; k <= BEHIND; k++) ensureSrc(i - k);
+    const cur = feed.querySelector(`.rv-item[data-i="${i}"] video`);
+    if (cur && cur.readyState >= 3) ensureSrc(i + 1);
     // free memory of reels we have left far behind
     feed.querySelectorAll(".rv-item video[data-src]").forEach(v => {
       const k = +v.closest(".rv-item").dataset.i;
-      if (k < i - 4 && v.getAttribute("src") && !v.src.startsWith("blob:")) { v.removeAttribute("src"); v.load(); delete v.dataset.src; }
+      if ((k < i - BEHIND || k > i + AHEAD) && v.getAttribute("src") && !v.src.startsWith("blob:")) { v.removeAttribute("src"); v.load(); delete v.dataset.src; }
     });
   }
   function play(v) { v.muted = muted; const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; muted = true; paintMute(); v.play().catch(() => {}); }); }
@@ -319,7 +322,6 @@
   async function toggleRepost(id) {
     watchMeta(id);
     const p = items.find(x => x.id === id), m = meta[id];
-    if (p.uid === me.uid && !p.repostOf) return C.toast("You cannot repost your own reel.", 2500);
     try {
       if (m.rp.includes(me.uid)) { await C.unrepost(me.uid, p); m.rp = m.rp.filter(u => u !== me.uid); C.toast("Repost removed", 2000); }
       else { await C.repost(me.uid, p); m.rp.push(me.uid); C.toast("Reposted to your profile", 2500); }
@@ -402,7 +404,7 @@
 
   protectPage(async u => {
     me = u;
-    import("./calls.js?v=47").then(m => m.initCalls(u)).catch(() => {});
+    import("./calls.js?v=48").then(m => m.initCalls(u)).catch(() => {});
     await loadFollowing();
     build("explore");
   });

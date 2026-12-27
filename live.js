@@ -1,6 +1,6 @@
 // Feed (ETag / 304) aur unread badge.
-import { currentUser, fsWhere } from "./auth.js?v=47";
-import { http, token } from "./net.js?v=47";
+import { currentUser, fsWhere } from "./auth.js?v=48";
+import { http, token } from "./net.js?v=48";
 
 const subs = new Set();
 let tag = "", timer = 0;

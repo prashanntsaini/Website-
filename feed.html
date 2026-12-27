@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=47"></script>
+  <script src="clean-url.js?v=48"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Feed | Gyaan Hub</title>
@@ -27,12 +27,12 @@
 <meta name="twitter:title" content="Feed | Gyaan Hub">
 <meta name="twitter:description" content="Your study library: notes, previous year papers and video lectures, all in one place.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=47"></script>
-<script src="theme.js?v=47"></script>
-<script src="icons.js?v=47"></script>
+<script src="site-config.js?v=48"></script>
+<script src="theme.js?v=48"></script>
+<script src="icons.js?v=48"></script>
 </head>
 <body>
 <header class="nav"><div class="container"><a href="index.html" class="logo"><i>G</i> Gyaan Hub</a></div></header>
@@ -46,9 +46,9 @@
   <div id="more"></div>
 </main>
 <script type="module">
-  import { protectPage } from "./auth.js?v=47";
-  import * as C from "./community.js?v=47";
-  import * as L from "./live.js?v=47";
+  import { protectPage } from "./auth.js?v=48";
+  import * as C from "./community.js?v=48";
+  import * as L from "./live.js?v=48";
 
   const $ = id => document.getElementById(id), esc = C.esc;
   let me, posts = [], shown = 8, liked = new Set(), likedKey = "";
@@ -68,7 +68,7 @@
       nodes.set(p.id, n);
       const box = n.el.querySelector(".fd-media");
       if (box) C.F.fileUrl(p.media, { type: "post" }).then(url => {
-        box.innerHTML = p.media.kind === "video" ? `<video controls playsinline preload="metadata" src="${esc(url)}"></video>` : `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+        box.innerHTML = p.media.kind === "video" ? `<video muted loop playsinline preload="metadata" src="${esc(url)}"></video>` : `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
       }).catch(() => (box.textContent = "Media not available"));
     } else n.el.querySelector(".fd-like span").textContent = p.likes || 0;
     return n.el;
@@ -115,6 +115,15 @@
     setTimeout(() => { if (!posts.length && !L.cached("feed")) $("list").innerHTML = '<div class="empty">Server is waking up, the feed will appear on its own in a minute.</div>'; }, 6000);
   });
 </script>
-<script type="module" src="layout.js?v=47"></script>
+<script>
+// Instagram jaisa: screen par aaye to chale, tap par awaaz
+(() => {
+  const io = new IntersectionObserver(es => es.forEach(e => e.intersectionRatio >= .6 ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: [0, .6] });
+  const seen = new WeakSet(), scan = () => document.querySelectorAll("video").forEach(v => { if (!seen.has(v)) { seen.add(v); io.observe(v); } });
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true }); scan();
+  document.addEventListener("click", e => { if (e.target.tagName === "VIDEO") e.target.muted = !e.target.muted; });
+})();
+</script>
+<script type="module" src="layout.js?v=48"></script>
 </body>
 </html>

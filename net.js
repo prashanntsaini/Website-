@@ -57,7 +57,25 @@ export async function call(path, body, method = body ? "POST" : "GET") {
   if (!r.ok) throw err(j.code || (r.status === 429 ? "resource-exhausted" : "unavailable"), j.error);
   return j;
 }
-export const data = body => call("/api/data", body);
+// Naya server: sirf padhne ke liye. Likhna hamesha purane server (API) par hi hota hai.
+const READ_API = "https://gyaan-backend-zqli.onrender.com";
+let skipUntil = 0;
+async function readExtra(body) {
+  if (Date.now() < skipUntil) return [];
+  try {
+    const t = await token();
+    const r = await fetch(READ_API + "/api/data", { method: "POST", signal: AbortSignal.timeout(2500),
+      headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(body) });
+    if (!r.ok) throw 0;
+    return (await r.json()).docs || [];
+  } catch { skipUntil = Date.now() + 300000; return []; }
+}
+export const data = async body => {
+  if (body.op !== "query") return call("/api/data", body);
+  const [main, extra] = await Promise.all([call("/api/data", body), readExtra(body)]);
+  const key = d => d.path || d.id, seen = new Set(main.docs.map(key));
+  return { ...main, docs: [...main.docs, ...extra.filter(d => !seen.has(key(d)))] };
+};
 
 /* ---------- live updates ---------- */
 const subs = new Map();
