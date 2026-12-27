@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=48"></script>
+  <script src="clean-url.js?v=51"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mistake Cards | Gyaan Hub</title>
@@ -11,22 +11,22 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#5a4bda">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=51">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=48"></script>
-<script src="theme.js?v=48"></script>
-<script src="icons.js?v=48"></script>
+<script src="site-config.js?v=51"></script>
+<script src="theme.js?v=51"></script>
+<script src="icons.js?v=51"></script>
 </head>
 <body>
 <main class="container" style="padding:20px 16px 110px;max-width:640px">
   <p><a href="dashboard.html">‹ Dashboard</a></p>
   <h1>📌 Mistake Cards</h1><p id="info"></p><div id="stats"></div><div id="box"></div>
 </main>
-<script src="site-config.js?v=48"></script><script src="theme.js?v=48"></script><script src="icons.js?v=48"></script>
+<script src="site-config.js?v=51"></script><script src="theme.js?v=51"></script><script src="icons.js?v=51"></script>
 <script type="module">
-  import { protectPage } from "./auth.js?v=48";
-  import { load, dueCards, mastered, showCard } from "./mistakes.js?v=48";
+  import { protectPage } from "./auth.js?v=51";
+  import { load, dueCards, mastered, showCard } from "./mistakes.js?v=51";
   const info = document.getElementById("info"), box = document.getElementById("box"), stats = document.getElementById("stats");
   let queue = [], total0 = 0;
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -52,6 +52,6 @@
   }
   protectPage(menu);
 </script>
-<script type="module" src="layout.js?v=48"></script>
+<script type="module" src="layout.js?v=51"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body></html>

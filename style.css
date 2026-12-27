@@ -39,3 +39,10 @@ html.light,body.light{--glass:rgba(255,255,255,.68);--glass-line:rgba(20,30,60,.
 .fd-new textarea{width:100%;min-height:64px;background:transparent;border:0;outline:0;color:var(--text);font:inherit;resize:vertical}
 .fd-new .row{border:0;padding:0}
 .fd-new input[type=file]{max-width:60%;font-size:13px;color:var(--muted)}
+
+/* cards hataye: flat, Instagram jaisa */
+main [class*="card"]{background:transparent!important;border:0!important;border-bottom:1px solid var(--border)!important;border-radius:0!important;box-shadow:none!important}
+main form#new.open{background:var(--card)!important}
+
+.th{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;margin:10px 0;word-break:break-word}
+.th button{background:none;border:0;color:var(--muted,#8a8fa8);font-size:12px;padding:2px 10px 2px 0}.th button.on{color:#ff5c7a}

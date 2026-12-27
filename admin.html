@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=48"></script>
+  <script src="clean-url.js?v=51"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Panel | Gyaan Hub</title>
@@ -27,12 +27,12 @@
 <meta name="twitter:title" content="Admin Panel | Gyaan Hub">
 <meta name="twitter:description" content="Notes, previous year papers, video lectures and mock tests, all in one place.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=51">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=48"></script>
-<script src="theme.js?v=48"></script>
-<script src="icons.js?v=48"></script>
+<script src="site-config.js?v=51"></script>
+<script src="theme.js?v=51"></script>
+<script src="icons.js?v=51"></script>
 </head>
 <body>
 <header class="nav">
@@ -230,15 +230,15 @@ question,A,B,C,D,answer
 </main>
 
 <script type="module">
-  import { protectPage, adminDiag, fsList, fsRecent, fsSave, fsDelete, fsGroup, toMs, loadSite, saveSite, saveBanner, fsGetPath } from "./auth.js?v=48";
-  import { compressImage } from "./media.js?v=48";
-  import { isSafeUrl, normalizeImgUrl } from "./player-utils.js?v=48";
-  import { parseQuestions } from "./qimport.js?v=48";
-  import { uploadQuestionImage, hydrate, initLightbox } from "./media.js?v=48";
+  import { protectPage, adminDiag, fsList, fsRecent, fsSave, fsDelete, fsGroup, toMs, loadSite, saveSite, saveBanner, fsGetPath } from "./auth.js?v=51";
+  import { compressImage } from "./media.js?v=51";
+  import { isSafeUrl, normalizeImgUrl } from "./player-utils.js?v=51";
+  import { parseQuestions } from "./qimport.js?v=51";
+  import { uploadQuestionImage, hydrate, initLightbox } from "./media.js?v=51";
   initLightbox();
-  import { materials as sample } from "./materials.js?v=48";
-  import * as SUB from "./sub.js?v=48";
-  import * as C from "./community.js?v=48";
+  import { materials as sample } from "./materials.js?v=51";
+  import * as SUB from "./sub.js?v=51";
+  import * as C from "./community.js?v=51";
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -619,10 +619,10 @@ question,A,B,C,D,answer
     catch (e) { note("Could not load data: " + (e.code || e.message) + ". Check that the server is running.", "err"); }
   });
 </script>
-<script type="module" src="layout.js?v=48"></script>
+<script type="module" src="layout.js?v=51"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script type="module">
-  import { storageCall } from "./backend-client.js?v=48";
+  import { storageCall } from "./backend-client.js?v=51";
   const btn = document.getElementById("mig-btn"), msg = document.getElementById("mig-msg");
   btn.onclick = async () => {
     btn.disabled = true;

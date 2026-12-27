@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=48"></script>
+  <script src="clean-url.js?v=51"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Reels | Gyaan Hub</title>
@@ -27,15 +27,15 @@
 <meta name="twitter:title" content="Reels | Gyaan Hub">
 <meta name="twitter:description" content="Watch short study reels shared by students on Gyaan Hub.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="modulepreload" href="auth.js?v=48">
-<link rel="modulepreload" href="community.js?v=48">
-<link rel="modulepreload" href="files.js?v=48">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="modulepreload" href="auth.js?v=51">
+<link rel="modulepreload" href="community.js?v=51">
+<link rel="modulepreload" href="files.js?v=51">
+<link rel="stylesheet" href="style.css?v=51">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=48"></script>
-<script src="theme.js?v=48"></script>
-<script src="icons.js?v=48"></script>
+<script src="site-config.js?v=51"></script>
+<script src="theme.js?v=51"></script>
+<script src="icons.js?v=51"></script>
 <style>
   html,body{height:100%;overflow:hidden;background:#000}
   body{background-image:none}
@@ -125,16 +125,17 @@
 </div>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=48";
-  import { call } from "./net.js?v=48";
-  import * as C from "./community.js?v=48";
-  import { onReel } from "./mistakes.js?v=48";
+  import { protectPage } from "./auth.js?v=51";
+  import { call } from "./net.js?v=51";
+  import * as C from "./community.js?v=51";
+  import * as T from "./thread.js?v=51";
+  import { onReel } from "./mistakes.js?v=51";
   const $ = id => document.getElementById(id);
   const { esc } = C;
   const ic = (n, c) => window.ic ? window.ic(n, c) : "";
   const params = new URLSearchParams(location.search);
   const feed = $("feed");
-  let me, segment = "explore", items = [], active = -1, savedSet = new Set(), muted = true, followRows = new Map(), cache = {};
+  let me, segment = "explore", items = [], active = -1, savedSet = new Set(), muted = false, followRows = new Map(), cache = {};
   const meta = {};            // postId -> { likes, cm, rp }
   const videoUrl = {};        // postId -> url promise
 
@@ -248,7 +249,7 @@
     v.preload = "auto";                                     // download the whole file in the background, not only metadata
     const p = items[i];
     C.F.fileUrl(p.media, { type: "post" }).then(url => {
-      v.src = url; v.load();
+      v.src = url + "#t=0.1"; v.load();
       if (v.dataset.wired) { if (i === active) play(v); return; }
       v.dataset.wired = "1";
       v.addEventListener("playing", () => { if (i === active) ensureSrc(i + 1); });   // current chalne ke baad agli
@@ -271,7 +272,7 @@
       if ((k < i - BEHIND || k > i + AHEAD) && v.getAttribute("src") && !v.src.startsWith("blob:")) { v.removeAttribute("src"); v.load(); delete v.dataset.src; }
     });
   }
-  function play(v) { v.muted = muted; const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; muted = true; paintMute(); v.play().catch(() => {}); }); }
+  function play(v) { v.muted = muted; const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); addEventListener("pointerup", () => { v.muted = muted; }, { once: true }); }); }
   function setActive(i) {
     if (i === active) return;
     active = i;
@@ -385,8 +386,7 @@
     if (!m.cm.length) { list.innerHTML = `<div class="empty" style="padding:14px">No comments yet. Be the first.</div>`; return; }
     const ps = await C.profilesOf([...new Set(m.cm.map(c => c.uid))]); const pm = Object.fromEntries(ps.map(x => [x.id, x]));
     const p = items.find(x => x.id === sheetId);
-    list.innerHTML = m.cm.map(c => `<div class="rl-c"><a href="profile.html?u=${encodeURIComponent(c.uid)}">${C.avatarHtml(pm[c.uid] || { name: "Student" }, "sm")}</a><div class="grow"><b data-keep>${esc((pm[c.uid] || {}).name || "Student")}</b>${C.tk(c.uid)} <span data-keep>${esc(c.text)}</span></div>${c.uid === me.uid || p.uid === me.uid ? `<button class="cm-x2" data-cdel="${esc(c.id)}" aria-label="Delete comment">✕</button>` : ""}</div>`).join("");
-    list.scrollTop = list.scrollHeight;
+    T.draw(list, { cm: m.cm, pm, me: me.uid, owner: p?.uid, post: sheetId, del: "data-cdel", input: $("rl-ci") });
   }
   function openSheet(id) {
     sheetId = id; watchMeta(id);
@@ -397,7 +397,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!$("sheet").classList.contains("open") && document.activeElement.tagName !== "INPUT") { e.preventDefault(); feed.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * feed.clientHeight, behavior: "smooth" }); } } if (e.key === " " && document.activeElement.tagName !== "INPUT") { e.preventDefault(); const v = feed.querySelector(`.rv-item[data-i="${active}"] video`); if (v) v.paused ? play(v) : v.pause(); } if (e.key.toLowerCase() === "m" && document.activeElement.tagName !== "INPUT") $("mute").click(); });
   async function sendComment() {
     const i = $("rl-ci"); if (!sheetId || !i.value.trim()) return;
-    try { const c = await C.addComment(sheetId, me.uid, i.value); i.value = ""; meta[sheetId].cm.push(c); paintMeta(sheetId); drawComments(); }
+    try { const c = await T.add(sheetId, me.uid, i.value, i); i.value = ""; meta[sheetId].cm.push(c); paintMeta(sheetId); drawComments(); }
     catch (e) { C.toast(e.message || C.errText(e), 3000); }
   }
   $("csend").onclick = sendComment;
@@ -410,7 +410,7 @@
 
   protectPage(async u => {
     me = u;
-    import("./calls.js?v=48").then(m => m.initCalls(u)).catch(() => {});
+    import("./calls.js?v=51").then(m => m.initCalls(u)).catch(() => {});
     await loadFollowing();
     build("explore");
   });

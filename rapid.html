@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=48"></script>
+  <script src="clean-url.js?v=51"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rapid Fire | Gyaan Hub</title>
@@ -11,12 +11,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#5a4bda">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=51">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=48"></script>
-<script src="theme.js?v=48"></script>
-<script src="icons.js?v=48"></script>
+<script src="site-config.js?v=51"></script>
+<script src="theme.js?v=51"></script>
+<script src="icons.js?v=51"></script>
 </head>
 <body>
 <main class="container" style="padding:20px 16px 110px;max-width:640px;text-align:center">
@@ -25,13 +25,13 @@
   <div class="rf-bar" id="bar" hidden><i></i></div>
   <div id="box" style="text-align:left"></div>
 </main>
-<script src="site-config.js?v=48"></script><script src="theme.js?v=48"></script><script src="icons.js?v=48"></script>
+<script src="site-config.js?v=51"></script><script src="theme.js?v=51"></script><script src="icons.js?v=51"></script>
 <script type="module">
-  import { protectPage, fsList } from "./auth.js?v=48";
-  import { imgHtml, hydrate } from "./media.js?v=48";
-  import { addWrong } from "./mistakes.js?v=48";
-  import { logAnswer } from "./stats.js?v=48";
-  import { getPrefs } from "./prefs.js?v=48";
+  import { protectPage, fsList } from "./auth.js?v=51";
+  import { imgHtml, hydrate } from "./media.js?v=51";
+  import { addWrong } from "./mistakes.js?v=51";
+  import { logAnswer } from "./stats.js?v=51";
+  import { getPrefs } from "./prefs.js?v=51";
   const $ = id => document.getElementById(id), box = $("box"), top_ = $("top"), bar = $("bar");
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const TIME = 60000, HKEY = "gyaan_rapid_hist";
@@ -110,6 +110,6 @@
     } catch (e) { box.textContent = "Could not load questions. Please reload the page."; }
   });
 </script>
-<script type="module" src="layout.js?v=48"></script>
+<script type="module" src="layout.js?v=51"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body></html>

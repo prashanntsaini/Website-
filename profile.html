@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="clean-url.js?v=48"></script>
+  <script src="clean-url.js?v=51"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile | Gyaan Hub</title>
@@ -27,17 +27,17 @@
 <meta name="twitter:title" content="Profile | Gyaan Hub">
 <meta name="twitter:description" content="A student profile on Gyaan Hub: posts, reels and followers.">
 <meta name="twitter:image" content="https://prashantsaini.runs-on.dev/og-image.png">
-<link rel="modulepreload" href="auth.js?v=48">
-<link rel="modulepreload" href="community.js?v=48">
-<link rel="modulepreload" href="media.js?v=48">
-<link rel="modulepreload" href="files.js?v=48">
-<link rel="modulepreload" href="player-utils.js?v=48">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="modulepreload" href="auth.js?v=51">
+<link rel="modulepreload" href="community.js?v=51">
+<link rel="modulepreload" href="media.js?v=51">
+<link rel="modulepreload" href="files.js?v=51">
+<link rel="modulepreload" href="player-utils.js?v=51">
+<link rel="stylesheet" href="style.css?v=51">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
-<script src="site-config.js?v=48"></script>
-<script src="theme.js?v=48"></script>
-<script src="icons.js?v=48"></script>
+<script src="site-config.js?v=51"></script>
+<script src="theme.js?v=51"></script>
+<script src="icons.js?v=51"></script>
 </head>
 <body class="pf-page">
 <header class="nav">
@@ -55,10 +55,11 @@
 </main>
 
 <script type="module">
-  import { protectPage } from "./auth.js?v=48";
-  import * as C from "./community.js?v=48";
-  import * as UP from "./uploads.js?v=48";
-  import { initLightbox } from "./media.js?v=48";
+  import { protectPage } from "./auth.js?v=51";
+  import * as C from "./community.js?v=51";
+  import * as T from "./thread.js?v=51";
+  import * as UP from "./uploads.js?v=51";
+  import { initLightbox } from "./media.js?v=51";
   initLightbox();
   const $ = id => document.getElementById(id);
   const { esc } = C;
@@ -331,12 +332,11 @@
     if (!cur.cm.length) { list.innerHTML = `<div class="empty" style="padding:14px">No comments yet. Be the first.</div>`; return; }
     const ps = await C.profilesOf([...new Set(cur.cm.map(c => c.uid))]); const pm = Object.fromEntries(ps.map(x => [x.id, x]));
     if (!curBox("rl-list")) return;
-    list.innerHTML = cur.cm.map(c => `<div class="rl-c"><a href="profile.html?u=${encodeURIComponent(c.uid)}">${C.avatarHtml(pm[c.uid] || { name: "Student" }, "sm")}</a><div class="grow"><b data-keep>${esc((pm[c.uid] || {}).name || "Student")}</b> <span data-keep>${esc(c.text)}</span><small>${dateTxt(c.ts || Date.now())}</small></div>${c.uid === me.uid || cur.p.uid === me.uid ? `<button class="cm-x2" data-act="cdel" data-id="${esc(c.id)}" aria-label="Delete comment">✕</button>` : ""}</div>`).join("");
-    list.scrollTop = list.scrollHeight;
+    T.draw(list, { cm: cur.cm, pm, me: me.uid, owner: cur.p.uid, post: cur.p.id, del: "data-id", delAct: 'data-act="cdel"', input: curBox("rl-ci") });
   }
   async function sendComment() {
     const i = curBox("rl-ci"); if (!i || !cur) return;
-    const c = await C.addComment(cur.p.id, me.uid, i.value); i.value = ""; cur.cm.push(c); drawBar(); drawComments();
+    const c = await T.add(cur.p.id, me.uid, i.value, i); i.value = ""; cur.cm.push(c); drawBar(); drawComments();
   }
   async function toggleRepost() {
     const q = cur.p;
@@ -618,7 +618,7 @@
     }
   });
 </script>
-<script type="module" src="layout.js?v=48"></script>
+<script type="module" src="layout.js?v=51"></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </body>
 </html>
